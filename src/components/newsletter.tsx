@@ -1,11 +1,10 @@
 import { useState } from "react";
+import { ArrowRight, Check, Mail } from "lucide-react";
 import { api } from "@/lib/api";
 
 export function Newsletter({ headline, blurb }: { headline: string; blurb: string }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<{ kind: "idle" | "busy" | "done" | "error"; message?: string }>({
-    kind: "idle",
-  });
+  const [state, setState] = useState<{ kind: "idle" | "busy" | "done" | "error"; message?: string }>({ kind: "idle" });
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -20,35 +19,29 @@ export function Newsletter({ headline, blurb }: { headline: string; blurb: strin
   }
 
   return (
-    <section className="tile tone-a row-2 wide-left" style={{ padding: "var(--space-xl)" }}>
+    <section className="newsletter" data-reveal="">
       <div className="flex flex-col gap-4">
+        <span className="ico-badge">{state.kind === "done" ? <Check size={20} aria-hidden="true" /> : <Mail size={20} strokeWidth={1.75} aria-hidden="true" />}</span>
         <h2 className="h-section">{headline}</h2>
-        <p className="lead" style={{ color: "inherit" }}>
-          {blurb}
-        </p>
+        <p className="lead">{blurb}</p>
       </div>
-      <form onSubmit={onSubmit} className="flex flex-col justify-end gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <label htmlFor="newsletter-email" className="visually-hidden">
           Email address
         </label>
-        <input
-          id="newsletter-email"
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="your@email.com"
-          className="field field-lg"
-        />
-        <button type="submit" disabled={state.kind === "busy"} className="btn">
-          {state.kind === "busy" ? "Adding" : "Subscribe"}
-        </button>
+        <div className="news-form">
+          <input id="newsletter-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" className="field" />
+          <button type="submit" disabled={state.kind === "busy"} className="btn">
+            {state.kind === "busy" ? "Adding" : "Subscribe"} <ArrowRight size={16} className="nudge" aria-hidden="true" />
+          </button>
+        </div>
         {state.message ? (
-          <p role="status" className={state.kind === "error" ? "notice" : "font-semibold"}>
+          <p role="status" className={state.kind === "error" ? "notice" : "small"} style={state.kind === "error" ? undefined : { color: "var(--color-signal)", fontWeight: 600 }}>
             {state.message}
           </p>
-        ) : null}
+        ) : (
+          <p className="small">One email per new entry. Unsubscribe any time.</p>
+        )}
       </form>
     </section>
   );

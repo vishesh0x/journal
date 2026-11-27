@@ -1,6 +1,7 @@
 import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Counter } from "@/components/motion";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
 import { api } from "@/lib/api";
@@ -59,7 +60,9 @@ export default function PostsList() {
         <div className="stat-grid">
           {stats.map((stat) => (
             <div key={stat.label} className={`tile stat ${stat.tone}`}>
-              <p className="stat-n">{stat.value}</p>
+              <p className="stat-n">
+                <Counter value={stat.value} />
+              </p>
               <p className="small mt-2">{stat.label}</p>
             </div>
           ))}

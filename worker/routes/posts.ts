@@ -7,7 +7,7 @@ import { HttpError, cleanFields, readJson, type Rule } from "../lib/validate";
 
 const app = new Hono<AppEnv>();
 
-type TagRow = { id: string; name: string; slug: string };
+type TagRow = { id: string; name: string; slug: string; icon: string | null };
 
 async function tagsForPosts(db: D1Database, postIds: string[]): Promise<Map<string, TagRow[]>> {
   const map = new Map<string, TagRow[]>();
@@ -15,15 +15,15 @@ async function tagsForPosts(db: D1Database, postIds: string[]): Promise<Map<stri
   const placeholders = postIds.map(() => "?").join(",");
   const { results } = await db
     .prepare(
-      `SELECT pt.post_id as postId, t.id, t.name, t.slug
+      `SELECT pt.post_id as postId, t.id, t.name, t.slug, t.icon
        FROM post_tags pt JOIN tags t ON t.id = pt.tag_id
        WHERE pt.post_id IN (${placeholders})`,
     )
     .bind(...postIds)
-    .all<{ postId: string; id: string; name: string; slug: string }>();
+    .all<{ postId: string; id: string; name: string; slug: string; icon: string | null }>();
   for (const row of results) {
     const list = map.get(row.postId) ?? [];
-    list.push({ id: row.id, name: row.name, slug: row.slug });
+    list.push({ id: row.id, name: row.name, slug: row.slug, icon: row.icon });
     map.set(row.postId, list);
   }
   return map;
@@ -50,7 +50,7 @@ app.get("/", cacheControl(60), async (c) => {
   let tagRow: { id: string; name: string; slug: string; description: string | null } | null = null;
   let postIdFilter: string[] | null = null;
   if (tagSlug) {
-    tagRow = await c.env.DB.prepare("SELECT id, name, slug, description FROM tags WHERE slug = ?")
+    tagRow = await c.env.DB.prepare("SELECT id, name, slug, description, icon FROM tags WHERE slug = ?")
       .bind(tagSlug)
       .first();
     if (!tagRow) return c.json({ posts: [], total: 0, page, perPage, tag: null });
@@ -157,7 +157,7 @@ app.get("/admin/:id", requireAdmin, async (c) => {
   const { results: links } = await c.env.DB.prepare("SELECT tag_id FROM post_tags WHERE post_id = ?")
     .bind(id)
     .all<{ tag_id: string }>();
-  const { results: tags } = await c.env.DB.prepare("SELECT id,name,slug FROM tags ORDER BY name").all();
+  const { results: tags } = await c.env.DB.prepare("SELECT id,name,slug,icon FROM tags ORDER BY name").all();
   return c.json({ post, tagIds: links.map((l) => l.tag_id), tags });
 });
 

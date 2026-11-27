@@ -3,6 +3,7 @@ import { Suspense, lazy, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { PageSkeleton } from "@/components/skeletons";
 
+import SiteLayout from "@/components/site-shell";
 import Home from "@/pages/Home";
 const PostDetail = lazy(() => import("@/pages/PostDetail"));
 const Archive = lazy(() => import("@/pages/Archive"));
@@ -27,6 +28,7 @@ const PageEditor = lazy(() => import("@/pages/dashboard/PageEditor"));
 const Subscribers = lazy(() => import("@/pages/dashboard/Subscribers"));
 const Settings = lazy(() => import("@/pages/dashboard/Settings"));
 const Media = lazy(() => import("@/pages/dashboard/Media"));
+const Appearance = lazy(() => import("@/pages/dashboard/Appearance"));
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { loading, isAuthenticated, isAdmin } = useAuth();
@@ -39,18 +41,20 @@ export default function App() {
   return (
     <Suspense fallback={<PageSkeleton />}>
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/archive" element={<Archive />} />
-      <Route path="/search" element={<Search />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/terms" element={<TermsPage />} />
-      <Route path="/posts/:slug" element={<PostDetail />} />
-      <Route path="/tags/:slug" element={<TagDetail />} />
-      <Route path="/p/:slug" element={<CustomPage />} />
+      <Route element={<SiteLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/archive" element={<Archive />} />
+        <Route path="/search" element={<Search />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/posts/:slug" element={<PostDetail />} />
+        <Route path="/tags/:slug" element={<TagDetail />} />
+        <Route path="/p/:slug" element={<CustomPage />} />
+        <Route path="/unsubscribe" element={<Unsubscribe />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
       <Route path="/auth" element={<Auth />} />
-      <Route path="/unsubscribe" element={<Unsubscribe />} />
-
       <Route
         path="/dashboard"
         element={
@@ -109,6 +113,14 @@ export default function App() {
       />
 
       <Route
+        path="/dashboard/appearance"
+        element={
+          <RequireAdmin>
+            <Appearance />
+          </RequireAdmin>
+        }
+      />
+      <Route
         path="/dashboard/media"
         element={
           <RequireAdmin>
@@ -117,7 +129,7 @@ export default function App() {
         }
       />
 
-      <Route path="*" element={<NotFound />} />
+      
     </Routes>
     </Suspense>
   );

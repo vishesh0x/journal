@@ -6,6 +6,7 @@ import { hit } from "../lib/throttle";
 import { HttpError, readJson, safeUrl } from "../lib/validate";
 import { MAX_IMAGE_BYTES, inspectImage } from "../lib/image-check";
 import { cleanSocialLinks } from "./settings";
+import { normalizeAppearance } from "../../shared/appearance";
 
 const app = new Hono<AppEnv>();
 
@@ -130,6 +131,13 @@ function cleanRows(table: Table, rows: unknown, columns: string[], ownerId: stri
         } catch (err) {
           if (err instanceof HttpError) throw err;
           throw new HttpError(400, "The saved social links are not valid.");
+        }
+      }
+      if (typeof row.appearance === "string") {
+        try {
+          row.appearance = JSON.stringify(normalizeAppearance(JSON.parse(row.appearance), true));
+        } catch {
+          throw new HttpError(400, "The saved appearance settings are not valid.");
         }
       }
     }

@@ -4,6 +4,7 @@ import { requireAdmin } from "../middleware/auth";
 import { obfuscateEmail } from "../lib/obfuscate";
 import { cacheControl } from "../middleware/cache";
 import { EMAIL_RE, HttpError, cleanFields, readJson, safeUrl, type Rule } from "../lib/validate";
+import { normalizeAppearance } from "../../shared/appearance";
 
 const app = new Hono<AppEnv>();
 
@@ -16,7 +17,14 @@ function shapeSettings(row: Record<string, unknown> | null) {
   } catch {
     socialLinks = {};
   }
-  return { ...s, social_links: socialLinks };
+  let appearanceRaw: unknown = {};
+  try {
+    appearanceRaw = JSON.parse((s.appearance as string) ?? "{}");
+  } catch {
+    appearanceRaw = {};
+  }
+  // Always a complete object: anything missing or invalid falls back to the default.
+  return { ...s, social_links: socialLinks, appearance: normalizeAppearance(appearanceRaw, false) };
 }
 
 app.get("/", cacheControl(60), async (c) => {
@@ -79,6 +87,13 @@ app.put("/admin", requireAdmin, async (c) => {
   const body = await readJson<Record<string, unknown>>(c);
   const update = cleanFields(body, RULES);
   if ("social_links" in body) update.social_links = cleanSocialLinks(body.social_links);
+  if ("appearance" in body) {
+    try {
+      update.appearance = JSON.stringify(normalizeAppearance(body.appearance, true));
+    } catch (err) {
+      throw new HttpError(400, err instanceof Error ? err.message : "Appearance settings are not valid.");
+    }
+  }
   if ("posts_per_page" in update) update.posts_per_page = Math.min(50, Math.max(1, update.posts_per_page as number));
 
   const keys = Object.keys(update);

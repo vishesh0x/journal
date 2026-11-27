@@ -1,63 +1,64 @@
-import { useQuery } from "@tanstack/react-query";
-import { SiteShell } from "@/components/site-shell";
+import { Link } from "react-router-dom";
+import { Mail } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/skeletons";
+import { SplitText } from "@/components/motion";
+import { useAppearance } from "@/lib/appearance";
+import { BrandIcon } from "@/lib/icons";
+import { decodeEmail } from "@/lib/obfuscate";
 import { useDocumentMeta } from "@/lib/head";
 import { optimizedImageUrl } from "@/lib/image";
-import { api, type SiteSettings } from "@/lib/api";
+import { SOCIAL_PLATFORMS } from "@/lib/api";
 
 export default function About() {
-  const query = useQuery({
-    queryKey: ["settings", "public"],
-    queryFn: () => api.get<SiteSettings>("/settings"),
-  });
-  const settings = query.data;
-
+  const { settings } = useAppearance();
   useDocumentMeta({
     title: settings ? `About, ${settings.site_name}` : undefined,
     description: settings?.author_bio || settings?.description,
     image: settings?.author_avatar_url || settings?.default_og_image,
   });
 
-  if (query.isError) {
-    return (
-      <SiteShell>
-        <ErrorState onRetry={() => query.refetch()} />
-      </SiteShell>
-    );
-  }
-
-  if (!settings) {
-    return (
-      <SiteShell>
-        <PageSkeleton />
-      </SiteShell>
-    );
-  }
+  if (!settings) return <PageSkeleton />;
+  if (!settings.author_name && !settings.about_markdown) return <ErrorState />;
+  const socials = SOCIAL_PLATFORMS.filter((k) => settings.social_links?.[k] && k !== "website");
 
   return (
-    <SiteShell>
-      <div className="container">
-        <header className="row-2 hero-row" style={{ paddingBottom: "var(--space-xl)" }}>
-          <div className="flex flex-col gap-6">
-            <h1 className="display">{settings.author_name}</h1>
-            {settings.author_bio ? <p className="lead">{settings.author_bio}</p> : null}
+    <div className="container">
+      <header className="page-head">
+        <div className="flex flex-col gap-6">
+          <span className="eyebrow">About the writer</span>
+          <SplitText as="h1" className="display" text={settings.author_name} />
+          {settings.author_bio ? <p className="lead">{settings.author_bio}</p> : null}
+          <div className="social-row">
+            {socials.map((key) => {
+              const raw = settings.social_links[key]!;
+              const value = key === "email" ? decodeEmail(raw) : raw;
+              const href = key === "email" ? (value.startsWith("mailto:") ? value : `mailto:${value}`) : value;
+              return (
+                <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="social-btn" aria-label={key}>
+                  {key === "email" ? <Mail size={18} strokeWidth={1.75} aria-hidden="true" /> : <BrandIcon name={key} size={18} />}
+                </a>
+              );
+            })}
           </div>
-          {settings.author_avatar_url ? (
-            <img
-              src={optimizedImageUrl(settings.author_avatar_url, { width: 480 }, settings.image_resizing_enabled) ?? undefined}
-              alt={settings.author_name}
-              className="portrait"
-              style={{ maxWidth: "20rem" }}
-            />
-          ) : null}
-        </header>
-        <div className="band row-2">
-          <h2 className="h-section sticky-head">The longer version</h2>
-          <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" />
         </div>
+        {settings.author_avatar_url ? (
+          <img
+            src={optimizedImageUrl(settings.author_avatar_url, { width: 720 }, settings.image_resizing_enabled) ?? undefined}
+            alt={settings.author_name}
+            className="portrait"
+            style={{ maxWidth: "26rem", justifySelf: "end" }}
+            data-reveal="scale"
+          />
+        ) : null}
+      </header>
+      <div className="band row-2">
+        <h2 className="h-section sticky-head">
+          The longer <em>version</em>
+        </h2>
+        <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" />
       </div>
-    </SiteShell>
+    </div>
   );
 }

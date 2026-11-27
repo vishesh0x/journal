@@ -1,14 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { api, SOCIAL_PLATFORMS, type SiteSettings, type StaticPageSummary } from "@/lib/api";
+import { animate } from "animejs";
+import { ArrowUpRight, FileText, Globe, Library, Mail, Menu, Newspaper, Rss, Search as SearchIcon, User, X } from "lucide-react";
+import { api, SOCIAL_PLATFORMS, type StaticPageSummary, type Tag } from "@/lib/api";
+import { useAppearance } from "@/lib/appearance";
+import { BrandIcon, TopicIcon } from "@/lib/icons";
 import { decodeEmail } from "@/lib/obfuscate";
 import { optimizedImageUrl } from "@/lib/image";
-import { Globe, Mail, Menu, Rss, Search as SearchIcon, X } from "lucide-react";
+import { PageSkeleton } from "./skeletons";
 import { ThemeToggle } from "./theme-toggle";
+import { BackToTop, Cursor, MagneticFx, RevealManager, scrollToTop } from "./motion";
 
 const SOCIAL_LABELS: Record<string, string> = {
-  twitter: "Twitter",
+  twitter: "X / Twitter",
   github: "GitHub",
   linkedin: "LinkedIn",
   instagram: "Instagram",
@@ -23,16 +28,26 @@ export function pagePath(slug: string) {
   return `/p/${slug}`;
 }
 
+function SocialGlyph({ name, size = 18 }: { name: string; size?: number }) {
+  if (name === "email") return <Mail size={size} strokeWidth={1.75} aria-hidden="true" />;
+  if (name === "website") return <Globe size={size} strokeWidth={1.75} aria-hidden="true" />;
+  return <BrandIcon name={name} size={size} />;
+}
+
+/** Kept so older pages that still wrap themselves in <SiteShell> keep working: the real shell is the layout route. */
 export function SiteShell({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
+export default function SiteLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { data: settings } = useQuery({
-    queryKey: ["settings", "public"],
-    queryFn: () => api.get<SiteSettings>("/settings"),
-  });
-  const { data: pages } = useQuery({
-    queryKey: ["pages", "public"],
-    queryFn: () => api.get<StaticPageSummary[]>("/pages"),
-  });
+  const { pathname, hash } = useLocation();
+  const { settings, appearance, motion } = useAppearance();
+  const main = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+
+  const { data: pages } = useQuery({ queryKey: ["pages", "public"], queryFn: () => api.get<StaticPageSummary[]>("/pages") });
+  const { data: tags } = useQuery({ queryKey: ["tags", "public"], queryFn: () => api.get<Tag[]>("/tags") });
 
   const navPages = (pages ?? []).filter((p) => p.show_in_nav);
   const footerPages = (pages ?? []).filter((p) => p.show_in_footer);
@@ -55,8 +70,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     if (document.querySelector(`[${marker}]`)) return;
     const container = document.createElement("div");
     container.innerHTML = settings.analytics_script;
-    const nodes = Array.from(container.childNodes);
-    nodes.forEach((node) => {
+    Array.from(container.childNodes).forEach((node) => {
       if (node instanceof HTMLScriptElement) {
         const script = document.createElement("script");
         Array.from(node.attributes).forEach((attr) => script.setAttribute(attr.name, attr.value));
@@ -70,40 +84,60 @@ export function SiteShell({ children }: { children: ReactNode }) {
     });
   }, [settings?.analytics_script]);
 
-  const closeMenu = () => setMenuOpen(false);
+  // every route change: close the menu, return to the top, and let the new page rise in
+  useEffect(() => {
+    setMenuOpen(false);
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    if (!hash) scrollToTop(false);
+    if (main.current && motion("anim_page_transitions")) {
+      animate(main.current, { opacity: [0, 1], translateY: [28, 0], duration: 800, ease: "outExpo", onComplete: () => main.current?.style.removeProperty("transform") });
+    }
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const closeMenu = () => setMenuOpen(false);
   const navItems = (
     <>
       <NavLink to="/" end className="nav-link" onClick={closeMenu}>
-        Writing
+        <Newspaper size={16} strokeWidth={1.75} aria-hidden="true" /> Writing
       </NavLink>
-      <NavLink to="/archive" className="nav-link" onClick={closeMenu}>
-        Archive
-      </NavLink>
+      {appearance.show_archive ? (
+        <NavLink to="/archive" className="nav-link" onClick={closeMenu}>
+          <Library size={16} strokeWidth={1.75} aria-hidden="true" /> Archive
+        </NavLink>
+      ) : null}
       <NavLink to="/about" className="nav-link" onClick={closeMenu}>
-        About
+        <User size={16} strokeWidth={1.75} aria-hidden="true" /> About
       </NavLink>
       {navPages.map((page) => (
         <NavLink key={page.id} to={pagePath(page.slug)} className="nav-link" onClick={closeMenu}>
-          {page.title}
+          <FileText size={16} strokeWidth={1.75} aria-hidden="true" /> {page.title}
         </NavLink>
       ))}
-      <NavLink to="/search" className="nav-link nav-icon-link" onClick={closeMenu} aria-label="Search">
-        <SearchIcon size={18} strokeWidth={2.25} aria-hidden="true" />
-        <span className="nav-label-mobile">Search</span>
-      </NavLink>
+      {appearance.show_search ? (
+        <NavLink to="/search" className="nav-link nav-icon-link" onClick={closeMenu} aria-label="Search">
+          <SearchIcon size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span className="nav-label-mobile">Search</span>
+        </NavLink>
+      ) : null}
     </>
   );
 
   const siteName = settings?.site_name ?? "Journal";
   const socials = SOCIAL_PLATFORMS.filter((key) => settings?.social_links?.[key]);
+  const topics = (tags ?? []).slice(0, 6);
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <header className="site-header">
         <div className="container">
           <div className="nav">
-            <Link to="/" className={`nav-brand wordmark ${settings?.logo_url ? "has-logo" : ""}`} aria-label={siteName}>
+            <Link to="/" className="nav-brand wordmark" aria-label={siteName}>
               {settings?.logo_url ? (
                 <img
                   src={optimizedImageUrl(settings.logo_url, { height: 56, fit: "scale-down" }, settings.image_resizing_enabled) ?? undefined}
@@ -116,24 +150,21 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   width={28}
                   height={28}
                 />
-              ) : null}
+              ) : (
+                <span className="brand-mark" aria-hidden="true">
+                  <Newspaper size={15} strokeWidth={1.75} />
+                </span>
+              )}
               <span className="brand-name">{siteName}</span>
             </Link>
 
             <nav aria-label="Main" className="nav-links">
               {navItems}
-              <ThemeToggle defaultMode={settings?.theme_mode} />
             </nav>
 
-            <div className="flex items-center gap-2 md:hidden">
-              <ThemeToggle defaultMode={settings?.theme_mode} />
-              <button
-                type="button"
-                className="nav-btn nav-menu-btn nav-icon"
-                aria-expanded={menuOpen}
-                aria-controls="mobile-menu"
-                onClick={() => setMenuOpen((v) => !v)}
-              >
+            <div className="nav-end">
+              <ThemeToggle />
+              <button type="button" className="nav-btn nav-menu-btn nav-icon" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
                 {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
                 <span className="visually-hidden">{menuOpen ? "Close menu" : "Open menu"}</span>
               </button>
@@ -141,65 +172,98 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
 
           {menuOpen ? (
-            <nav id="mobile-menu" aria-label="Mobile" className="nav nav-panel">
+            <nav id="mobile-menu" aria-label="Mobile" className="nav-panel">
               {navItems}
             </nav>
           ) : null}
         </div>
       </header>
 
-      <main className="page-main flex-1">{children}</main>
+      <main id="main" ref={main} className="page-main flex-1">
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
+      </main>
 
       <footer className="site-footer">
         <div className="container">
+          <p className="foot-mast" aria-hidden="true">
+            {siteName}
+          </p>
           <div className="foot-grid">
-            <div>
-              <p className="wordmark mast">{siteName}</p>
-              {settings?.description || settings?.tagline ? (
-                <p className="muted mt-5 max-w-sm">{settings?.description || settings?.tagline}</p>
+            <div className="flex flex-col gap-5">
+              {settings?.description || settings?.tagline ? <p className="muted max-w-sm">{settings?.description || settings?.tagline}</p> : null}
+              {socials.length ? (
+                <div className="social-row">
+                  {socials.map((key) => {
+                    const raw = settings!.social_links[key]!;
+                    const value = key === "email" ? decodeEmail(raw) : raw;
+                    const href = key === "email" ? (value.startsWith("mailto:") ? value : `mailto:${value}`) : value;
+                    return (
+                      <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="social-btn" aria-label={SOCIAL_LABELS[key] ?? key} title={SOCIAL_LABELS[key] ?? key}>
+                        <SocialGlyph name={key} />
+                      </a>
+                    );
+                  })}
+                </div>
               ) : null}
             </div>
             <div className="foot-col">
-              <h2>Elsewhere</h2>
-              {socials.length ? (
-                socials.map((key) => {
-                  const raw = settings!.social_links[key]!;
-                  const value = key === "email" ? decodeEmail(raw) : raw;
-                  const href = key === "email" ? (value.startsWith("mailto:") ? value : `mailto:${value}`) : value;
-                  return (
-                    <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="text-link inline-flex items-center gap-2">
-                      {key === "email" ? <Mail size={16} aria-hidden="true" /> : key === "website" ? <Globe size={16} aria-hidden="true" /> : null}
-                      {SOCIAL_LABELS[key] ?? key}
-                    </a>
-                  );
-                })
-              ) : (
-                <span className="small">No links yet</span>
-              )}
-              <a href="/rss.xml" className="text-link inline-flex items-center gap-2">
-                <Rss size={16} aria-hidden="true" /> RSS feed
-              </a>
+              <span className="eyebrow">Explore</span>
+              <Link to="/">
+                <Newspaper size={15} aria-hidden="true" /> Writing
+              </Link>
+              {appearance.show_archive ? (
+                <Link to="/archive">
+                  <Library size={15} aria-hidden="true" /> Archive
+                </Link>
+              ) : null}
+              {appearance.show_search ? (
+                <Link to="/search">
+                  <SearchIcon size={15} aria-hidden="true" /> Search
+                </Link>
+              ) : null}
+              <Link to="/about">
+                <User size={15} aria-hidden="true" /> About
+              </Link>
+              {appearance.show_rss ? (
+                <a href="/rss.xml">
+                  <Rss size={15} aria-hidden="true" /> RSS feed
+                </a>
+              ) : null}
             </div>
             <div className="foot-col">
-              <h2>Fine print</h2>
+              <span className="eyebrow">Topics</span>
+              {topics.length ? (
+                topics.map((t) => (
+                  <Link key={t.id} to={`/tags/${t.slug}`}>
+                    <TopicIcon icon={t.icon} name={t.name} size={15} /> {t.name}
+                  </Link>
+                ))
+              ) : (
+                <span className="small">No topics yet</span>
+              )}
+            </div>
+            <div className="foot-col">
+              <span className="eyebrow">Fine print</span>
               {footerPages.map((page) => (
-                <Link key={page.id} to={pagePath(page.slug)} className="text-link">
-                  {page.title}
+                <Link key={page.id} to={pagePath(page.slug)}>
+                  <ArrowUpRight size={15} aria-hidden="true" /> {page.title}
                 </Link>
               ))}
-              <Link to="/about" className="text-link">
-                About
-              </Link>
+              {!footerPages.length ? <span className="small">Nothing here</span> : null}
             </div>
           </div>
           <div className="foot-end">
-            <p className="small">
-              {settings?.footer_text ||
-                `© ${new Date().getFullYear()} ${settings?.author_name || settings?.site_name || "Journal"}`}
-            </p>
+            <p className="small">{settings?.footer_text || `© ${new Date().getFullYear()} ${settings?.author_name || settings?.site_name || "Journal"}`}</p>
           </div>
         </div>
       </footer>
+
+      <RevealManager />
+      <Cursor />
+      <MagneticFx />
+      <BackToTop />
     </div>
   );
 }

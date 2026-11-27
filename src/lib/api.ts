@@ -1,3 +1,4 @@
+import type { Appearance } from "@shared/appearance";
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -36,7 +37,7 @@ export const api = {
 
 // ---- Shared types ----
 
-export type Tag = { id: string; name: string; slug: string; description?: string | null };
+export type Tag = { id: string; name: string; slug: string; description?: string | null; icon?: string | null };
 
 export type PostSummary = {
   id: string;
@@ -85,6 +86,7 @@ export type SiteSettings = {
   newsletter_headline: string;
   newsletter_blurb: string;
   analytics_script?: string | null;
+  appearance: Appearance;
 };
 
 export type StaticPageSummary = {

@@ -16,26 +16,21 @@ export function PageSkeleton() {
   );
 }
 
-/** Mimics a post tile while the post list is loading. */
+/** Mimics a post card (cover, meta, title) while the list is loading. */
 export function PostCardSkeleton() {
   return (
-    <div className="tile" aria-hidden>
-      {shimmer("h-7 w-3/4")}
-      <div className="mt-4 space-y-2">
-        {shimmer("h-4 w-full")}
-        {shimmer("h-4 w-4/5")}
-      </div>
-      <div className="mt-6 flex gap-3">
-        {shimmer("h-4 w-16")}
-        {shimmer("h-4 w-20")}
-      </div>
+    <div aria-hidden className="flex flex-col gap-4">
+      {shimmer("", { aspectRatio: "4 / 3", borderRadius: "var(--radius-card)" })}
+      {shimmer("h-3 w-1/2")}
+      {shimmer("h-7 w-4/5")}
+      {shimmer("h-4 w-full")}
     </div>
   );
 }
 
-export function PostListSkeleton({ count = 4 }: { count?: number }) {
+export function PostListSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="tile-grid" style={{ marginTop: "var(--space-xl)" }}>
+    <div className="grid-3" style={{ marginTop: "var(--space-xl)" }}>
       {Array.from({ length: count }).map((_, i) => (
         <PostCardSkeleton key={i} />
       ))}
@@ -46,15 +41,10 @@ export function PostListSkeleton({ count = 4 }: { count?: number }) {
 /** Mimics the Home page's masthead while loading. */
 export function FeaturedPostSkeleton() {
   return (
-    <div className="row-2 hero-row">
-      <div className="space-y-4">
-        {shimmer("h-16 w-full")}
-        {shimmer("h-16 w-4/5")}
-      </div>
-      <div className="space-y-3">
-        {shimmer("h-5 w-full")}
-        {shimmer("h-5 w-5/6")}
-        {shimmer("h-12 w-48")}
+    <div className="masthead">
+      <div className="space-y-4" style={{ marginTop: "var(--space-xl)" }}>
+        {shimmer("h-24 w-full")}
+        {shimmer("h-24 w-4/5")}
       </div>
     </div>
   );

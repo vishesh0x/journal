@@ -1,37 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
+import { animate } from "animejs";
 import { Moon, Sun } from "lucide-react";
+import { useAppearance } from "@/lib/appearance";
 
-export function ThemeToggle({ defaultMode = "system" }: { defaultMode?: "system" | "light" | "dark" }) {
-  const [dark, setDark] = useState(false);
+/** Light/dark switch. Hidden site-wide when the owner turns "Light / dark switch" off in Appearance. */
+export function ThemeToggle({ always = false }: { always?: boolean }) {
+  const { dark, toggleTheme, appearance, motion } = useAppearance();
+  const icon = useRef<HTMLSpanElement>(null);
+  const first = useRef(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem("journal-theme");
-    const prefers = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    // Precedence: the visitor's own choice (localStorage) always wins.
-    // Otherwise fall back to the site owner's configured default, and
-    // only fall back to the OS preference when that default is "system".
-    const isDark = stored ? stored === "dark" : defaultMode === "system" ? prefers : defaultMode === "dark";
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
-  }, [defaultMode]);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (icon.current && motion("anim_hover")) {
+      animate(icon.current, { rotate: [-90, 0], scale: [0.5, 1], opacity: [0, 1], duration: 520, ease: "outBack" });
+    }
+  }, [dark]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function toggle() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("journal-theme", next ? "dark" : "light");
-  }
-
+  if (!always && !appearance.theme_toggle) return null;
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={toggleTheme}
       aria-pressed={dark}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       title={dark ? "Light theme" : "Dark theme"}
       className="nav-btn nav-icon"
     >
-      {dark ? <Sun size={18} strokeWidth={2.25} aria-hidden="true" /> : <Moon size={18} strokeWidth={2.25} aria-hidden="true" />}
+      <span ref={icon} style={{ display: "grid", placeItems: "center" }}>
+        {dark ? <Sun size={18} strokeWidth={1.75} aria-hidden="true" /> : <Moon size={18} strokeWidth={1.75} aria-hidden="true" />}
+      </span>
     </button>
   );
 }

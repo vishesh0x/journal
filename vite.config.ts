@@ -31,7 +31,7 @@ function inlineCss(): Plugin {
 export default defineConfig({
   plugins: [inlineCss(), react(), tailwindcss()],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: { "@": path.resolve(__dirname, "./src"), "@shared": path.resolve(__dirname, "./shared") },
   },
   server: {
     port: 5173,
@@ -55,6 +55,7 @@ export default defineConfig({
           if (!id.includes("node_modules")) return undefined;
           if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return "react";
           if (id.includes("@tanstack")) return "query";
+          if (id.includes("node_modules/animejs")) return "motion";
           if (/node_modules\/(unified|remark|rehype|mdast|hast|micromark|unist|vfile|bail|trough|devlop|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|html-void-elements|zwitch|ccount|longest-streak|markdown-table|github-slugger|hast-util|mdast-util|micromark-util|unist-util|trim-lines|estree-util|is-plain-obj|extend|parse-entities|stringify-entities|ungap)/.test(id)) return "markdown";
           return undefined;
         },

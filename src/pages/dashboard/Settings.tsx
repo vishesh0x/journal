@@ -19,7 +19,11 @@ export default function Settings() {
   }, [settings.data, form]);
 
   const save = useMutation({
-    mutationFn: () => api.put("/settings/admin", form),
+    mutationFn: () => {
+      // appearance is saved from its own page; leaving it out here means this form can never overwrite it
+      const { appearance: _appearance, ...rest } = form!;
+      return api.put("/settings/admin", rest);
+    },
     onSuccess: () => {
       setSaved(true);
       setError(null);
@@ -80,14 +84,7 @@ export default function Settings() {
               <UploadField label="Logo" value={form.logo_url} onChange={set("logo_url")} />
               <UploadField label="Favicon" value={form.favicon_url} onChange={set("favicon_url")} hint="SVG or a square PNG works best." />
             </div>
-            <div className="form-grid two">
-              <Select id="s-theme" label="Default theme" value={form.theme_mode} onChange={text("theme_mode")}>
-                <option value="system">Follow the device</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </Select>
-              <Field id="s-ppp" label="Posts per page" type="number" min={1} max={50} value={form.posts_per_page} onChange={(e) => set("posts_per_page")(Number(e.target.value))} />
-            </div>
+            <Field id="s-ppp" label="Posts per page" type="number" min={1} max={50} value={form.posts_per_page} onChange={(e) => set("posts_per_page")(Number(e.target.value))} hint="Colours, fonts, light/dark and feature switches now live under Appearance." />
             <Toggle
               id="s-resize"
               label="Use Cloudflare image resizing"

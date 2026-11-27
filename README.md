@@ -11,7 +11,8 @@ There is one owner, one dashboard and no server to look after.
 - A home page with a pinned or latest post, an index of the rest, and pagination
 - Post pages with a table of contents, topics, reading time, a cover image and "keep reading"
 - Archive by year, topic pages, search, an About page, Privacy and Terms, and your own pages
-- Light and dark themes, and a newsletter sign-up with one-click unsubscribe
+- Light and dark themes (which you can switch off), and a newsletter sign-up with one-click unsubscribe
+- **Dashboard > Appearance**: five colour palettes plus your own colours, three font pairings, corner style, menu style, three home layouts and about 25 feature switches, all with a live light and dark preview
 - RSS (`/rss.xml`), a sitemap (`/sitemap.xml`) and `/llms.txt`
 
 **For you (dashboard at `/dashboard`)**
@@ -226,3 +227,41 @@ To type-check the Worker too, run `npx tsc --noEmit -p tsconfig.worker.json`.
 ## Licence notes
 
 Paper Mono is licensed under the SIL Open Font License 1.1 by The Paper-Mono Project Authors. The licence text is at `public/fonts/PaperMono-OFL.txt`.
+
+
+## Appearance and feature switches
+
+Everything about how the site looks, and which features exist, is edited at **Dashboard > Appearance** and saved as one JSON object (`site_settings.appearance`). Visitors see a change within about a minute (public settings are cached for 60 seconds).
+
+| Area | What you can change |
+| --- | --- |
+| Colours | Palette (Ember, Blush paper, Sage, Midnight, Newsprint), then override paper, ink and accent separately for light and dark. A warning appears if text or the accent would be hard to read. |
+| Type and shape | Font pairing (Editorial, Literary, Technical), corners (sharp, soft, round), menu (floating pill or full-width bar), paper grain |
+| Home page | Layout (Magazine, Grid, Index list), featured story, topic ticker, topic tiles, author band, excerpts, reading time, generated cover art |
+| Posts | Reading progress bar, table of contents, share buttons, author box, keep-reading cards |
+| Visitors | Light/dark switch on or off (plus the default theme), search, archive link, RSS link, back-to-top |
+| Motion | Master switch, headline reveal, scroll reveals, page transitions, ticker, hover effects, custom cursor |
+
+Notes:
+
+- **Switching the light/dark button off** hides it for visitors and ignores any theme they chose earlier, so everyone sees your default theme. You (signed in to the dashboard) always keep the button.
+- **Motion** is built with [anime.js](https://animejs.com) v4 and is bundled into its own chunk, so it is served from your own domain (the Content Security Policy only allows `'self'`). Visitors whose device asks for reduced motion never see animation, whatever you choose.
+- Choices preview live on the real page while you edit. Leave the page without saving and the saved look comes back.
+- **Topic icons**: each topic can have an icon (Dashboard > Topics). With none chosen, one is picked from the topic name.
+- Fonts (Fraunces, Inter, Atkinson Hyperlegible Mono) are installed from npm and served by the site itself. Nothing loads from Google.
+
+### Upgrading an existing site
+
+This update adds a migration (`0006_appearance.sql`). Run it before deploying:
+
+```
+npm install
+npm run db:migrate:remote
+npm run deploy
+```
+
+### Adding a switch of your own
+
+1. Add the key and its default to `DEFAULT_APPEARANCE` in `shared/appearance.ts`. The Worker validates saves against that same list, so nothing else is needed server-side.
+2. Add a label and hint to the right list in `src/lib/appearance-meta.ts` and the switch appears in the dashboard.
+3. Read it where you need it: `const { appearance } = useAppearance();` then `appearance.your_key`. For motion, use `motion("your_key")` so the master switch and reduced-motion are respected.

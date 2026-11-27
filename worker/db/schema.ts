@@ -31,6 +31,7 @@ export const siteSettings = sqliteTable("site_settings", {
   newsletterHeadline: text("newsletter_headline").notNull(),
   newsletterBlurb: text("newsletter_blurb").notNull(),
   analyticsScript: text("analytics_script"),
+  appearance: text("appearance").notNull(), // JSON string, see shared/appearance.ts
   updatedAt: text("updated_at").notNull(),
 });
 
@@ -39,6 +40,7 @@ export const tags = sqliteTable("tags", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   description: text("description"),
+  icon: text("icon"),
   createdAt: text("created_at").notNull(),
 });
 
