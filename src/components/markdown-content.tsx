@@ -101,17 +101,25 @@ export function MarkdownContent({ markdown, className = "" }: { markdown: string
 
     // Drawn one at a time so several diagrams never block the page together.
     let queue: Promise<void> = Promise.resolve();
+    // Watch the box that is actually laid out (the <pre> placeholder, or the figure), not the <code> inside it:
+    // the placeholder hides its source text, and an element with no box never reports as visible.
+    const watched = new Map<Element, HTMLElement>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           observer.unobserve(entry.target);
-          queue = queue.then(() => draw(entry.target as HTMLElement));
+          const node = watched.get(entry.target);
+          if (node) queue = queue.then(() => draw(node));
         }
       },
       { rootMargin: "600px 0px" },
     );
-    sources.forEach((node) => observer.observe(node));
+    sources.forEach((node) => {
+      const box = node.classList.contains("mermaid-figure") ? node : (node.parentElement ?? node);
+      watched.set(box, node);
+      observer.observe(box);
+    });
 
     return () => {
       cancelled = true;
