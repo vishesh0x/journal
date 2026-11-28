@@ -1,4 +1,4 @@
-import { Archive, ArrowUp, BookOpenText, Clapperboard, Image, ListTree, Moon, MousePointer2, MoveVertical, Presentation, Rss, Scroll, Search, Share2, Sparkles, Star, StretchHorizontal, Tag, TextCursorInput, Timer, User, UserRound, Wand2, Zap, type LucideIcon } from "lucide-react";
+import { Archive, ArrowUp, BookOpenText, Image, ListTree, Moon, MousePointer2, MoveVertical, Presentation, Rss, Scroll, Search, Share2, Sparkles, Star, Tag, TextCursorInput, Timer, User, UserRound, Wand2, Zap, type LucideIcon } from "lucide-react";
 import type { AppearanceKey } from "@shared/appearance";
 
 export type SwitchMeta = { key: AppearanceKey; label: string; hint: string; icon: LucideIcon };
@@ -13,7 +13,6 @@ export const VISITOR_SWITCHES: SwitchMeta[] = [
 
 export const HOME_SWITCHES: SwitchMeta[] = [
   { key: "show_featured", label: "Featured story", hint: "A large cover card for the newest entry at the top of page one.", icon: Star },
-  { key: "show_ticker", label: "Topic ticker", hint: "A scrolling band of your topics (or recent titles) under the featured story.", icon: StretchHorizontal },
   { key: "show_topics", label: "Topic tiles", hint: "A grid of topics with their icons. Each links to its own page.", icon: Tag },
   { key: "show_author_card", label: "Author band and bylines", hint: "The dark about-the-author band, plus your name and photo on cards.", icon: UserRound },
   { key: "show_excerpts", label: "Excerpts on cards", hint: "A short preview of each entry under its title.", icon: Scroll },
@@ -35,7 +34,6 @@ export const MOTION_SWITCHES: SwitchMeta[] = [
   { key: "anim_hero_text", label: "Headline reveal", hint: "Headlines rise in word by word.", icon: Wand2 },
   { key: "anim_reveal", label: "Scroll reveals", hint: "Cards and sections fade up as they come into view.", icon: Sparkles },
   { key: "anim_page_transitions", label: "Page transitions", hint: "New pages slide in instead of snapping.", icon: Presentation },
-  { key: "anim_ticker", label: "Moving ticker", hint: "The topic band scrolls, and speeds up with your scrolling. Off = a still row.", icon: Clapperboard },
   { key: "anim_hover", label: "Hover and tap effects", hint: "Magnetic buttons, spinning theme icon, copy-link pop.", icon: MousePointer2 },
   { key: "anim_cursor", label: "Custom cursor", hint: "A soft ring follows the mouse (desktop only). Off by default; it is a taste thing.", icon: TextCursorInput },
 ];

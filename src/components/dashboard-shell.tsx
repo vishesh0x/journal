@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "./theme-toggle";
 import { ExternalLink, FileText, Images, LogOut, Newspaper, Palette, PenLine, Settings as Cog, Tag, Users, type LucideIcon } from "lucide-react";
 import { useAppearance } from "@/lib/appearance";
+import { BrandMark } from "@/components/brand-mark";
 
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/dashboard", label: "Posts", icon: PenLine, end: true },
@@ -37,9 +38,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <div className="flex flex-col gap-6 px-5 py-6 lg:h-full">
           <div className="flex items-center justify-between">
             <Link to="/" className="dash-brand wordmark">
-              <span className="brand-mark" style={{ display: "inline-grid", placeItems: "center", inlineSize: 28, blockSize: 28, borderRadius: 99, background: "var(--color-accent)", color: "var(--color-accent-ink)" }}>
-                <Newspaper size={15} strokeWidth={1.75} aria-hidden="true" />
-              </span>
+              <BrandMark name={settings?.site_name} />
               {settings?.site_name ?? "Journal"}
             </Link>
             <ThemeToggle always />

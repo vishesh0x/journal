@@ -9,7 +9,7 @@ export const PALETTES = {
   ember: {
     label: "Ember",
     note: "Bone paper, warm graphite, one orange spark.",
-    light: { bg: "#fffefb", ink: "#271503", accent: "#de4c00" },
+    light: { bg: "#fffefb", ink: "#271503", accent: "#d14600" },
     dark: { bg: "#070d09", ink: "#fffefb", accent: "#ff6a1f" },
   },
   blush: {
@@ -70,7 +70,6 @@ export const DEFAULT_APPEARANCE = {
   back_to_top: true,
   // home page
   show_featured: true,
-  show_ticker: true,
   show_topics: true,
   show_author_card: true,
   show_excerpts: true,
@@ -87,7 +86,6 @@ export const DEFAULT_APPEARANCE = {
   anim_hero_text: true,
   anim_reveal: true,
   anim_page_transitions: true,
-  anim_ticker: true,
   anim_hover: true,
   anim_cursor: false,
 };

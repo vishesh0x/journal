@@ -27,7 +27,6 @@ export default function About() {
     <div className="container">
       <header className="page-head">
         <div className="flex flex-col gap-6">
-          <span className="eyebrow">About the writer</span>
           <SplitText as="h1" className="display" text={settings.author_name} />
           {settings.author_bio ? <p className="lead">{settings.author_bio}</p> : null}
           <div className="social-row">
@@ -55,7 +54,7 @@ export default function About() {
       </header>
       <div className="band row-2">
         <h2 className="h-section sticky-head">
-          The longer <em>version</em>
+          The longer version
         </h2>
         <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" />
       </div>

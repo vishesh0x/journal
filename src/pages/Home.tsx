@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Library, Sparkles, User } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Library, User } from "lucide-react";
 import { PostCard, formatDate } from "@/components/post-card";
 import { PostMedia } from "@/components/post-media";
 import { Newsletter } from "@/components/newsletter";
 import { ErrorState } from "@/components/error-state";
 import { FeaturedPostSkeleton, PostListSkeleton } from "@/components/skeletons";
-import { Marquee, SplitText, TickerSep } from "@/components/motion";
+import { SplitText } from "@/components/motion";
 import { useAppearance } from "@/lib/appearance";
 import { TopicIcon } from "@/lib/icons";
 import { useDocumentMeta } from "@/lib/head";
@@ -74,24 +74,12 @@ export default function Home() {
   const list = showLead ? rest : data.posts;
   const totalPages = Math.max(1, Math.ceil(data.total / data.perPage));
   const layout = appearance.home_layout;
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
-  const tickerItems = (tags?.length ? tags.map((t) => ({ key: t.id, label: t.name, to: `/tags/${t.slug}`, icon: t.icon })) : data.posts.map((p) => ({ key: p.id, label: p.title, to: `/posts/${p.slug}`, icon: null as string | null }))).slice(0, 12);
 
   return (
     <>
       <div className="container">
         <section className="masthead">
-          <span className="vlabel" aria-hidden="true">
-            Field journal · {new Date().getFullYear()}
-          </span>
-          <div className="masthead-meta">
-            <span className="eyebrow">
-              <Compass size={13} aria-hidden="true" /> {settings.site_name}
-            </span>
-            <span className="eyebrow">{today}</span>
-            <span className="eyebrow">{data.total} {data.total === 1 ? "entry" : "entries"}</span>
-          </div>
           <SplitText as="h1" className="display masthead-title" text={settings.tagline || settings.site_name} />
           <div className="masthead-foot">
             {settings.author_bio ? (
@@ -117,13 +105,13 @@ export default function Home() {
         </section>
 
         {showLead && lead ? (
-          <Link to={`/posts/${lead.slug}`} className="featured" data-reveal="scale" data-cursor="Read">
+          <Link to={`/posts/${lead.slug}`} className="featured" data-cursor="Read">
             <div className="featured-media" aria-hidden="true">
               <PostMedia url={lead.cover_url} seed={lead.slug} sizes="(min-width: 80rem) 1184px, 100vw" eager />
             </div>
             <div className="featured-body">
               <div className="featured-top">
-                <span className="badge-live">Latest entry</span>
+                <span />
                 <span className="flex flex-wrap gap-2">
                   {lead.tags.slice(0, 3).map((t) => (
                     <span key={t.slug} className="chip">
@@ -151,30 +139,13 @@ export default function Home() {
         ) : null}
       </div>
 
-      {appearance.show_ticker && tickerItems.length ? (
-        <div style={{ marginTop: "var(--section-gap-s)" }}>
-          <Marquee>
-            {tickerItems.map((item) => (
-              <Link key={item.key} to={item.to} className="ticker-item">
-                {item.icon !== null || tags?.length ? <TopicIcon icon={item.icon} name={item.label} size={26} strokeWidth={1.25} /> : null}
-                {item.label}
-                <TickerSep />
-              </Link>
-            ))}
-          </Marquee>
-        </div>
-      ) : null}
-
       <div className="container">
         {appearance.show_topics && tags?.length ? (
           <section className="section" style={{ paddingBottom: 0 }} aria-labelledby="topics-h">
             <div className="section-head">
               <h2 id="topics-h" className="h-section" data-reveal="">
-                Browse by <em>topic</em>
+                Browse by topic
               </h2>
-              <span className="eyebrow">
-                <Sparkles size={13} aria-hidden="true" /> {tags.length} topics
-              </span>
             </div>
             <div className="topic-strip">
               {tags.map((t) => (
@@ -196,10 +167,10 @@ export default function Home() {
         <section id="latest" className="section" aria-labelledby="latest-h">
           <div className="section-head">
             <h2 id="latest-h" className="h-section" data-reveal="">
-              Latest <em>writing</em>
+              Latest writing
             </h2>
-            <span className="eyebrow">
-              Page {page} / {totalPages}
+            <span className="small">
+              Page {page} of {totalPages}
             </span>
           </div>
 
@@ -207,8 +178,8 @@ export default function Home() {
             <p className="muted">No posts published yet.</p>
           ) : list.length === 0 ? null : layout === "list" ? (
             <ul className="post-rows">
-              {list.map((post, i) => (
-                <PostCard key={post.id} post={post} variant="row" index={i + (page - 1) * data.perPage} />
+              {list.map((post) => (
+                <PostCard key={post.id} post={post} variant="row" />
               ))}
             </ul>
           ) : layout === "grid" ? (
@@ -229,6 +200,12 @@ export default function Home() {
         </section>
       </div>
 
+      {settings.newsletter_enabled ? (
+        <div className="container section">
+          <Newsletter headline={settings.newsletter_headline} blurb={settings.newsletter_blurb} />
+        </div>
+      ) : null}
+
       {appearance.show_author_card && settings.author_name ? (
         <section className="band-full tone-invert" aria-label="About the author">
           <div className="container author-band">
@@ -242,7 +219,6 @@ export default function Home() {
               )}
             </div>
             <div className="flex flex-col gap-6" data-reveal="">
-              <span className="eyebrow">Written by</span>
               <p className="author-quote">{settings.author_bio || settings.tagline}</p>
               <div className="flex flex-wrap items-center gap-4">
                 <span className="h-title">{settings.author_name}</span>
@@ -255,11 +231,6 @@ export default function Home() {
         </section>
       ) : null}
 
-      {settings.newsletter_enabled ? (
-        <div className="container section">
-          <Newsletter headline={settings.newsletter_headline} blurb={settings.newsletter_blurb} />
-        </div>
-      ) : null}
     </>
   );
 }

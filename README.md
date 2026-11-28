@@ -237,10 +237,10 @@ Everything about how the site looks, and which features exist, is edited at **Da
 | --- | --- |
 | Colours | Palette (Ember, Blush paper, Sage, Midnight, Newsprint), then override paper, ink and accent separately for light and dark. A warning appears if text or the accent would be hard to read. |
 | Type and shape | Font pairing (Editorial, Literary, Technical), corners (sharp, soft, round), menu (floating pill or full-width bar), paper grain |
-| Home page | Layout (Magazine, Grid, Index list), featured story, topic ticker, topic tiles, author band, excerpts, reading time, generated cover art |
+| Home page | Layout (Magazine, Grid, Index list), featured story, topic tiles, author band, excerpts, reading time, generated cover art |
 | Posts | Reading progress bar, table of contents, share buttons, author box, keep-reading cards |
 | Visitors | Light/dark switch on or off (plus the default theme), search, archive link, RSS link, back-to-top |
-| Motion | Master switch, headline reveal, scroll reveals, page transitions, ticker, hover effects, custom cursor |
+| Motion | Master switch, headline reveal, scroll reveals, page transitions, hover effects, custom cursor |
 
 Notes:
 
@@ -265,3 +265,35 @@ npm run deploy
 1. Add the key and its default to `DEFAULT_APPEARANCE` in `shared/appearance.ts`. The Worker validates saves against that same list, so nothing else is needed server-side.
 2. Add a label and hint to the right list in `src/lib/appearance-meta.ts` and the switch appears in the dashboard.
 3. Read it where you need it: `const { appearance } = useAppearance();` then `appearance.your_key`. For motion, use `motion("your_key")` so the master switch and reduced-motion are respected.
+
+
+## Diagrams and HTML in posts
+
+Two ways to put a diagram in a post. Both work in the editor preview and on the live site.
+
+**1. Mermaid (recommended).** A fenced block is drawn for you in the site's colours and font, and redraws when the reader switches light and dark or you change the palette. The editor toolbar has buttons for a flow diagram and a nested-boxes diagram.
+
+````
+```mermaid
+flowchart TB
+  subgraph JDK["JDK: Java Development Kit"]
+    DT["Development tools"]
+    subgraph JRE["JRE: Java Runtime Environment"]
+      JCL["Class libraries"]
+      JVM["JVM"]
+    end
+  end
+```
+````
+
+**2. Plain HTML.** Boxes, columns and hand-built diagrams made from `div`, `span`, `strong`, tables and so on render as written. Posts are never trusted blindly, so HTML goes through three steps:
+
+1. It is parsed into a real tree (`rehype-raw`).
+2. Inline `style` is cut down to a short allowlist: layout (flex, grid, gap), spacing, borders, radius, colours, type size and weight, and width/height. Anything else is dropped, including `position`, `z-index`, `url(...)`, `expression(...)` and `!important`. You can use the site's colours with `var(--color-ink)`, `var(--color-accent)`, `var(--color-line)` and the other `--color-*` tokens, so a diagram follows light and dark mode.
+3. The result is sanitised as before: scripts, iframes, event handlers and `javascript:` links are removed.
+
+Markdown ends an HTML block at the first blank line and turns 4-space-indented lines after it into code, which is what hand-indented HTML with comments looks like. A balanced HTML block that starts at the left margin therefore has its blank lines and indentation tidied before rendering, so you can paste it as it is. Fenced code is never changed, and a block that never closes is left alone.
+
+## The site's icon
+
+`public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` are the default mark. Unless you upload a favicon in Settings, the tab icon is drawn from your site name's first letter in your accent colour, and the logo in the menu is the same letter in the display typeface. Upload a logo in Settings to replace the menu mark.

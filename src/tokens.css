@@ -61,6 +61,16 @@
   --color-tile-e: color-mix(in oklab, var(--c-accent) 55%, var(--c-ink));
   --color-tile-e-ink: var(--c-bg);
 
+  /* text and scrims that sit on photographs: fixed, because a photo does not change with the theme */
+  --color-on-photo: oklch(98% 0.005 90);
+  --color-on-photo-2: oklch(98% 0.005 90 / 0.85);
+  --color-photo-line: oklch(98% 0.005 90 / 0.5);
+  --color-photo-chip: oklch(14% 0.015 150 / 0.78);
+  --color-scrim-strong: oklch(14% 0.015 150 / 0.86);
+  --color-scrim-mid: oklch(14% 0.015 150 / 0.35);
+  --color-scrim-top: oklch(14% 0.015 150 / 0.5);
+  --color-scrim-clear: oklch(14% 0.015 150 / 0);
+
   /* code */
   --code-keyword: oklch(45% 0.2 300);
   --code-string: oklch(43% 0.12 150);
@@ -89,8 +99,8 @@
   /* fallback palette = Ember light */
   --c-bg: #fffefb;
   --c-ink: #271503;
-  --c-accent: #de4c00;
-  --c-on-accent: #ffffff;
+  --c-accent: #d14600;
+  --c-on-accent: #fffefb;
 
   /* font packs */
   --f-display: "Fraunces Variable", "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -119,9 +129,10 @@
   --container: 1240px;
   --gutter: 48px;
   --gap-columns: 32px;
-  --section-gap-s: 88px;
-  --section-gap: 120px;
-  --section-gap-l: 152px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --banner-height: 0px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;

@@ -4,6 +4,7 @@
 (function () {
   try {
     var root = document.documentElement;
+    root.classList.add("js");
     var raw = localStorage.getItem("journal-appearance");
     var cache = raw ? JSON.parse(raw) : null;
     var mode = "system";

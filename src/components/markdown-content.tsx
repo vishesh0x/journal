@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { renderMarkdown } from "@/lib/markdown";
 import { api, type SiteSettings } from "@/lib/api";
+import { useAppearance } from "@/lib/appearance";
 
 let counter = 0;
 
@@ -20,10 +21,6 @@ function tokenHex(name: string, fallback: string): string {
   }
 }
 
-function isDark() {
-  return document.documentElement.classList.contains("dark");
-}
-
 /**
  * Renders sanitised Markdown. Fenced ```mermaid blocks are turned into diagrams in the browser;
  * the renderer is loaded only when a post contains one and runs in its strict security mode.
@@ -33,14 +30,9 @@ export function MarkdownContent({ markdown, className = "" }: { markdown: string
   const resizing = Boolean(settings?.image_resizing_enabled);
   const html = useMemo(() => renderMarkdown(markdown, resizing), [markdown, resizing]);
   const ref = useRef<HTMLDivElement>(null);
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(isDark());
-    const observer = new MutationObserver(() => setDark(isDark()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
+  // Diagrams are redrawn when light/dark or any palette colour changes, so they always match the page.
+  const { dark, appearance } = useAppearance();
+  const look = [dark, appearance.palette, appearance.light_bg, appearance.light_ink, appearance.light_accent, appearance.dark_bg, appearance.dark_ink, appearance.dark_accent, appearance.font_pack].join("|");
 
   useEffect(() => {
     const root = ref.current;
@@ -59,7 +51,7 @@ export function MarkdownContent({ markdown, className = "" }: { markdown: string
           // dagre is the lightweight default; the ELK engine is a 1.5 MB download this site never needs.
           layout: "dagre",
           theme: "base",
-          fontFamily: '"Paper Mono", ui-monospace, monospace',
+          fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--f-body").trim() || "ui-sans-serif, system-ui, sans-serif",
           themeVariables: {
             background: tokenHex("--color-paper-2", "#ffffff"),
             primaryColor: tokenHex("--color-tile-a", "#e9c0e9"),
@@ -125,7 +117,7 @@ export function MarkdownContent({ markdown, className = "" }: { markdown: string
       cancelled = true;
       observer.disconnect();
     };
-  }, [html, dark]);
+  }, [html, look]);
 
   return <div ref={ref} className={`prose-journal ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }

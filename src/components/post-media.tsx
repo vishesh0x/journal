@@ -14,6 +14,7 @@ export function PostMedia({ url, seed, sizes = "(min-width: 64rem) 40vw, 100vw",
         sizes={sizes}
         alt=""
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : undefined}
         decoding="async"
         width={COVER_WIDTHS[8]}
         height={Math.round(COVER_WIDTHS[8] * 0.75)}

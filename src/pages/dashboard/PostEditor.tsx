@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, Bold, CalendarDays, Check, Clock, Code, CodeXml, ExternalLink, EyeOff, Heading2, ImagePlus, Italic,
-  Link2, List, ListOrdered, Loader, Minus, PanelRight, Quote, Save, Send, Workflow,
+  Boxes, Link2, List, ListOrdered, Loader, Minus, PanelRight, Quote, Save, Send, Workflow,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
@@ -42,6 +42,7 @@ const toolbar: ToolbarAction[] = [
   { icon: ListOrdered, title: "Numbered list", before: "\n1. ", block: true },
   { icon: Code, title: "Inline code", before: "`", after: "`" },
   { icon: CodeXml, title: "Code block", before: "\n```js\n", after: "\n```\n" },
+  { icon: Boxes, title: "Nested boxes diagram (Mermaid)", before: "\n```mermaid\nflowchart TB\n  subgraph JDK[\"JDK: Java Development Kit\"]\n    DT[\"Development tools\"]\n    subgraph JRE[\"JRE: Java Runtime Environment\"]\n      JCL[\"Class libraries\"]\n      JVM[\"JVM\"]\n    end\n  end\n```\n", block: true },
   { icon: Workflow, title: "Diagram (Mermaid)", before: "\n```mermaid\nflowchart LR\n  A[Idea] --> B[Draft] --> C[Publish]\n```\n", block: true },
   { icon: Link2, title: "Link", before: "[", after: "](https://)" },
   { icon: Minus, title: "Divider", before: "\n\n---\n\n", block: true },

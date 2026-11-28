@@ -21,9 +21,12 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** White text on the accent when that reads, otherwise a near-black. */
+const BONE = "#fffefb";
+const SOOT = "#14100d";
+
+/** Warm off-white text on the accent when that reads at 4.5:1, otherwise a warm near-black. */
 export function onAccent(hex: string): string {
-  return 1.05 / (luminance(hex) + 0.05) >= 4 ? "#ffffff" : "#111111";
+  return contrastRatio(BONE, hex) >= 4.5 ? BONE : SOOT;
 }
 
 function modeVars(m: Mode): string {

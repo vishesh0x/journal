@@ -25,7 +25,7 @@ export function ShareRow({ title }: { title: string }) {
 
   return (
     <div className="share-row" role="group" aria-label="Share this entry">
-      <span className="eyebrow" style={{ marginRight: 6 }}>
+      <span className="small" style={{ marginRight: 6 }}>
         Share
       </span>
       <button type="button" className="share-btn" onClick={copy}>

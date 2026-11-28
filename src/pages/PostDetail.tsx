@@ -116,13 +116,13 @@ function PostView({ post, more }: { post: PostFull; more: PostSummary[] }) {
         <div ref={layout} className={`post-layout${showToc ? " has-toc" : ""}`}>
           {showToc ? (
             <aside className="toc" aria-label="Contents">
-              <p className="eyebrow toc-title">
+              <p className="small toc-title">
                 <ListTree size={13} aria-hidden="true" /> Contents
               </p>
               <TocList toc={toc} active={active} />
             </aside>
           ) : null}
-          <div className="post-main dropcap">
+          <div className="post-main">
             {showToc ? (
               <details className="toc-mobile">
                 <summary>
@@ -149,7 +149,6 @@ function PostView({ post, more }: { post: PostFull; more: PostSummary[] }) {
                 </span>
               )}
               <div className="flex flex-col gap-2">
-                <span className="eyebrow">Written by</span>
                 <p className="h-title">{settings.author_name}</p>
                 {settings.author_bio ? <p className="small">{settings.author_bio}</p> : null}
               </div>
@@ -162,7 +161,7 @@ function PostView({ post, more }: { post: PostFull; more: PostSummary[] }) {
         <section className="container section" aria-labelledby="more-h">
           <div className="section-head">
             <h2 id="more-h" className="h-section" data-reveal="">
-              Keep <em>reading</em>
+              Keep reading
             </h2>
           </div>
           <div className="grid-3">

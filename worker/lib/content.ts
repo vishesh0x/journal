@@ -13,6 +13,8 @@ export function readingMinutes(markdown: string): number {
 
 export function makeExcerpt(markdown: string, length = 180): string {
   const plain = markdown
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<[^>]+>/g, " ")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")

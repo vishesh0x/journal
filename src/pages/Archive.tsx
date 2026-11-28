@@ -29,9 +29,6 @@ export default function Archive() {
     <div className="container">
       <header className="page-head">
         <div>
-          <span className="eyebrow">
-            <Library size={13} aria-hidden="true" /> Everything, newest first
-          </span>
           <SplitText as="h1" className="display" text="Archive" />
         </div>
         <p className="lead">

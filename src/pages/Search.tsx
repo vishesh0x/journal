@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Search as SearchIcon } from "lucide-react";
 import { PostCard } from "@/components/post-card";
 import { PostListSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/error-state";
@@ -32,9 +31,6 @@ export default function Search() {
     <div className="container">
       <header className="page-head">
         <div>
-          <span className="eyebrow">
-            <SearchIcon size={13} aria-hidden="true" /> Search the journal
-          </span>
           <SplitText as="h1" className="display" text="Find something to read" />
         </div>
         <form onSubmit={onSubmit} role="search">

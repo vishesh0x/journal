@@ -1,6 +1,7 @@
+import { createPortal } from "react-dom";
 import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { animate, createAnimatable, onScroll, splitText, stagger, utils } from "animejs";
-import { ArrowUp, Sparkles } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useAppearance } from "@/lib/appearance";
 
 const finePointer = () => typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -93,72 +94,6 @@ export function RevealManager() {
   }, [on]);
 
   return null;
-}
-
-/* ------------------------------------------------------------------ ticker: loops forever, speeds up when you scroll */
-
-export function Marquee({ children, speed = 55 }: { children: ReactNode; speed?: number }) {
-  const { motion } = useAppearance();
-  const on = motion("anim_ticker");
-  const track = useRef<HTMLDivElement>(null);
-  const group = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    if (!on || !track.current || !group.current) return;
-    const el = track.current;
-    let anim: ReturnType<typeof animate> | null = null;
-    let raf = 0;
-    let lastY = scrollY;
-    let boost = 0;
-
-    const build = () => {
-      anim?.revert();
-      const w = group.current!.getBoundingClientRect().width;
-      if (!w) return;
-      anim = animate(el, { translateX: [0, -w], duration: (w / speed) * 1000, ease: "linear", loop: true });
-    };
-    const tick = () => {
-      const dy = Math.abs(scrollY - lastY);
-      lastY = scrollY;
-      boost += (Math.min(dy * 0.35, 7) - boost) * 0.12;
-      if (anim) anim.speed = 1 + boost;
-      raf = requestAnimationFrame(tick);
-    };
-    build();
-    raf = requestAnimationFrame(tick);
-    const ro = new ResizeObserver(build);
-    ro.observe(group.current);
-    const pause = () => anim?.pause();
-    const play = () => anim?.play();
-    el.addEventListener("pointerenter", pause);
-    el.addEventListener("pointerleave", play);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      el.removeEventListener("pointerenter", pause);
-      el.removeEventListener("pointerleave", play);
-      anim?.revert();
-    };
-  }, [on, speed, children]);
-
-  return (
-    <div className={`ticker${on ? "" : " is-static"}`}>
-      <div className="ticker-track" ref={track}>
-        <div className="ticker-group" ref={group}>
-          {children}
-        </div>
-        {on ? (
-          <div className="ticker-group" aria-hidden="true">
-            {children}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-export function TickerSep() {
-  return <Sparkles className="sep" size={22} strokeWidth={1.5} aria-hidden="true" />;
 }
 
 /* ------------------------------------------------------------------ cursor follower + magnetic buttons */
@@ -260,20 +195,43 @@ export function MagneticFx() {
 
 /* ------------------------------------------------------------------ reading progress, parallax, counters */
 
+/**
+ * onScroll measures its target once, when it is created. Articles change height afterwards (diagrams render,
+ * images and fonts load), so the observer is told to measure again whenever its target resizes.
+ */
+function keepMeasured(target: Element, observer: { refresh: () => unknown; target: unknown }) {
+  let alive = true;
+  const measure = () => {
+    // anime.js attaches an explicit target on the next frame, and ResizeObserver reports once right away, so wait for
+    // the observer to be attached. Late callbacks (fonts.ready, load) can also arrive after the page has been left.
+    if (alive && target.isConnected && observer.target) observer.refresh();
+  };
+  const ro = new ResizeObserver(measure);
+  ro.observe(target);
+  addEventListener("load", measure);
+  document.fonts?.ready.then(measure);
+  return () => {
+    alive = false;
+    ro.disconnect();
+    removeEventListener("load", measure);
+  };
+}
+
 export function ReadingProgress({ target }: { target: RefObject<HTMLElement | null> }) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!bar.current || !target.current) return;
-    const anim = animate(bar.current, {
-      scaleX: [0, 1],
-      ease: "linear",
-      autoplay: onScroll({ target: target.current, enter: "top top", leave: "bottom bottom", sync: true }),
-    });
+    const observer = onScroll({ target: target.current, enter: "top top", leave: "bottom bottom", sync: true });
+    const anim = animate(bar.current, { scaleX: [0, 1], ease: "linear", autoplay: observer });
+    const stop = keepMeasured(target.current, observer);
     return () => {
+      stop();
       anim.revert();
     };
   }, [target]);
-  return <div ref={bar} className="progress-bar" role="presentation" />;
+  // Portalled to <body>: the page container is briefly transformed by the page transition, and a transformed
+  // ancestor would turn this fixed bar into one positioned inside the page.
+  return createPortal(<div ref={bar} className="progress-bar" role="presentation" />, document.body);
 }
 
 /** Slides the cover image slightly against the scroll. */
@@ -282,12 +240,11 @@ export function useParallax(container: RefObject<HTMLElement | null>, enabled: b
     const host = container.current;
     const media = host?.querySelector<HTMLElement>(":scope > img, :scope > svg");
     if (!enabled || !host || !media) return;
-    const anim = animate(media, {
-      translateY: ["-3.5%", "3.5%"],
-      ease: "linear",
-      autoplay: onScroll({ target: host, enter: "bottom top", leave: "top bottom", sync: true }),
-    });
+    const observer = onScroll({ target: host, enter: "bottom top", leave: "top bottom", sync: true });
+    const anim = animate(media, { translateY: ["-3.5%", "3.5%"], ease: "linear", autoplay: observer });
+    const stop = keepMeasured(host, observer);
     return () => {
+      stop();
       anim.revert();
     };
   }, [container, enabled, key]);

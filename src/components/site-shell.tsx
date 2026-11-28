@@ -8,6 +8,7 @@ import { useAppearance } from "@/lib/appearance";
 import { BrandIcon, TopicIcon } from "@/lib/icons";
 import { decodeEmail } from "@/lib/obfuscate";
 import { optimizedImageUrl } from "@/lib/image";
+import { BrandMark, brandFaviconHref } from "./brand-mark";
 import { PageSkeleton } from "./skeletons";
 import { ThemeToggle } from "./theme-toggle";
 import { BackToTop, Cursor, MagneticFx, RevealManager, scrollToTop } from "./motion";
@@ -52,17 +53,25 @@ export default function SiteLayout() {
   const navPages = (pages ?? []).filter((p) => p.show_in_nav);
   const footerPages = (pages ?? []).filter((p) => p.show_in_footer);
 
+  // The tab icon: an uploaded favicon if there is one, otherwise a mark drawn from the site name and accent.
   useEffect(() => {
-    if (settings?.favicon_url) {
-      let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
-      if (!link) {
-        link = document.createElement("link");
-        link.rel = "icon";
-        document.head.appendChild(link);
-      }
-      link.href = optimizedImageUrl(settings.favicon_url, { width: 64 }, settings.image_resizing_enabled) ?? settings.favicon_url;
+    if (!settings) return;
+    let link = document.querySelector<HTMLLinkElement>("link[rel='icon'][data-journal]");
+    if (!link) {
+      document.querySelectorAll("link[rel='icon']").forEach((l) => l.remove());
+      link = document.createElement("link");
+      link.rel = "icon";
+      link.setAttribute("data-journal", "");
+      document.head.appendChild(link);
     }
-  }, [settings?.favicon_url, settings?.image_resizing_enabled]);
+    if (settings.favicon_url) {
+      link.removeAttribute("type");
+      link.href = optimizedImageUrl(settings.favicon_url, { width: 64 }, settings.image_resizing_enabled) ?? settings.favicon_url;
+    } else {
+      link.type = "image/svg+xml";
+      link.href = brandFaviconHref(settings.site_name, appearance);
+    }
+  }, [settings, appearance]);
 
   useEffect(() => {
     if (!settings?.analytics_script) return;
@@ -151,9 +160,7 @@ export default function SiteLayout() {
                   height={28}
                 />
               ) : (
-                <span className="brand-mark" aria-hidden="true">
-                  <Newspaper size={15} strokeWidth={1.75} />
-                </span>
+                <BrandMark name={siteName} />
               )}
               <span className="brand-name">{siteName}</span>
             </Link>
