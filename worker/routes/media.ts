@@ -42,7 +42,7 @@ app.get("/admin/list", requireAdmin, async (c) => {
 
   const all: R2Object[] = [];
   let cursor: string | undefined;
-  for (let i = 0; i < 5; i++) {
+  for (;;) { // every page: a capped loop silently left files out past 5,000
     const page = await c.env.MEDIA.list({ limit: 1000, cursor, include: ["customMetadata", "httpMetadata"] });
     all.push(...page.objects);
     if (!page.truncated) break;

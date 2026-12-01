@@ -37,7 +37,7 @@ async function confirmOwner(c: Context<AppEnv>, password: unknown) {
 async function listMedia(c: Context<AppEnv>) {
   const out: { key: string; size: number; name: string }[] = [];
   let cursor: string | undefined;
-  for (let i = 0; i < 5; i++) {
+  for (;;) { // every page: a capped loop silently left files out past 5,000
     const page = await c.env.MEDIA.list({ limit: 1000, cursor, include: ["customMetadata"] });
     for (const o of page.objects) out.push({ key: o.key, size: o.size, name: o.customMetadata?.name || o.key });
     if (!page.truncated) break;
