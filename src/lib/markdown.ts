@@ -19,6 +19,8 @@ function rehypeLazyImages() {
     if ("tagName" in node && node.tagName === "img") {
       node.properties = { ...node.properties, loading: "lazy", decoding: "async" };
     }
+    // The page title is the page's only h1; a "# Heading" in the body becomes an h2 (styled, and in the contents).
+    if ("tagName" in node && node.tagName === "h1") node.tagName = "h2";
     // Task-list boxes are read-only; a label tells screen readers what each one means.
     if ("tagName" in node && node.tagName === "input" && node.properties?.type === "checkbox") {
       node.properties = { ...node.properties, ariaLabel: node.properties.checked ? "Done" : "Not done" };

@@ -31,7 +31,7 @@ test("TOC ids are the rendered heading ids", () => {
   const md = "# Intro\n\n## Intro\n\n## Setup ##\n\n## [Link](https://x.y)\n\n~~~\n## not a heading\n~~~";
   const toc = extractToc(md);
   const html = renderMarkdown(md);
-  assert.deepEqual(toc.map((t) => t.text), ["Intro", "Setup", "Link"]);
+  assert.deepEqual(toc.map((t) => t.text), ["Intro", "Intro", "Setup", "Link"]);
   for (const item of toc) assert.ok(html.includes(`id="${item.id}"`), `missing id ${item.id}`);
 });
 
@@ -39,4 +39,8 @@ test("unsafe styles and scripts are removed", () => {
   assert.equal(filterStyle("color: red; background: url(x)"), "color: red");
   const html = renderMarkdown('<div onclick="x()" style="color:red"><script>alert(1)</script></div>');
   assert.doesNotMatch(html, /onclick|<script/);
+});
+
+test("a # heading in the body becomes an h2, so the page keeps one h1", () => {
+  assert.match(renderMarkdown("# Java Basics"), /^<h2 id="java-basics">Java Basics<\/h2>$/);
 });
