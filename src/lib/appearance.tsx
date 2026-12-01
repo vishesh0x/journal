@@ -45,7 +45,8 @@ function attrsFor(a: Appearance, motion: boolean): Record<string, string> {
     "data-radius": a.radius,
     "data-nav": a.nav_style,
     "data-grain": a.grain ? "on" : "off",
-    "data-motion": motion ? "on" : "off",
+    // only the reveal CSS reads this, so it follows the reveal switch too: otherwise content waited for a reveal that never ran
+    "data-motion": motion && a.anim_reveal ? "on" : "off",
   };
 }
 
