@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { SplitText } from "@/components/motion";
+import { useDocumentMeta } from "@/lib/head";
 
 export default function NotFound() {
+  useDocumentMeta({ title: "Not found", noindex: true });
   return (
     <div className="container">
       <div className="page-head hero-fill">

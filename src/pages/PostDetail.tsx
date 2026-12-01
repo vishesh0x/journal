@@ -196,10 +196,10 @@ export default function PostDetail() {
   });
 
   useDocumentMeta({
-    title: data?.post ? data.post.meta_title || data.post.title : undefined,
+    title: data?.post ? data.post.meta_title || data.post.title : isLoading ? undefined : "Not found",
     description: data?.post ? data.post.meta_description || data.post.excerpt : undefined,
     image: data?.post ? data.post.og_image || data.post.cover_url || settings?.default_og_image : undefined,
-    noindex: data?.post?.noindex,
+    noindex: data?.post ? data.post.noindex : !isLoading,
     canonicalUrl: data?.post?.canonical_url,
   });
 

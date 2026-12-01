@@ -3,8 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useDocumentMeta } from "@/lib/head";
 
 export default function Auth() {
+  useDocumentMeta({ title: "Sign in", noindex: true });
   const { needsBootstrap, refresh } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
