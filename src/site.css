@@ -187,3 +187,15 @@ html.dark[data-grain="on"] body::after { mix-blend-mode: screen; opacity: 0.05; 
 .toc-mobile summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: var(--space-xs); }
 @media (min-width: 68rem) { .toc-mobile { display: none; } }
 
+
+/* ---------- uploaded SVG covers ----------
+   They are share images (1200 x 630) with their own title and artwork, so frames take that shape instead of
+   letterboxing or cropping them, and the featured card shows such a cover above its text, not under it. */
+:is(.post-cover, .post-card-media, .post-row-thumb):has(> img[src$=".svg"]),
+img.cover[src$=".svg"] { aspect-ratio: 1200 / 630; }
+.mag-grid > :is(.lead-a, .lead-b) .post-card-media:has(> img[src$=".svg"]) { aspect-ratio: 1200 / 630; }
+.featured:has(> .featured-media > img[src$=".svg"]) { min-height: 0; color: var(--color-ink); background: var(--color-paper-2); border: var(--outline) solid var(--color-rule); }
+.featured:has(> .featured-media > img[src$=".svg"])::before { display: none; }
+.featured:has(> .featured-media > img[src$=".svg"]) .featured-media { position: static; z-index: auto; aspect-ratio: 1200 / 630; }
+.featured:has(> .featured-media > img[src$=".svg"]) :is(.featured-excerpt, .meta-line) { color: var(--color-muted); }
+.featured:has(> .featured-media > img[src$=".svg"]) .chip { color: var(--color-ink); border-color: var(--color-rule); background: transparent; }
