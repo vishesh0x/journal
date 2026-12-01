@@ -93,7 +93,12 @@ app.get("/search", cacheControl(60), async (c) => {
   const q = (c.req.query("q") ?? "").trim().slice(0, 200);
   if (!q) return c.json({ posts: [], query: "" });
   const now = new Date().toISOString();
-  const like = `%${q.replace(/[%_]/g, (m) => `\\${m}`)}%`;
+  // D1 refuses LIKE patterns over 50 bytes (a 500 for any long query), so the pattern is trimmed to fit.
+  let like = "";
+  for (let n = q.length; n > 0; n--) {
+    like = `%${q.slice(0, n).replace(/[%_]/g, (m) => `\\${m}`)}%`;
+    if (new TextEncoder().encode(like).length <= 50) break;
+  }
   const { results: rows } = await c.env.DB.prepare(
     `SELECT ${SUMMARY_COLUMNS} FROM posts
      WHERE status = 'published' AND published_at <= ?
