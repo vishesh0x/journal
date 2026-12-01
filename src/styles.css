@@ -417,3 +417,7 @@ img[src$=".svg"] { object-fit: contain !important; background: var(--color-paper
 /* useAnimations icons sit inline like the lucide icons they replace; the knockout gap takes the paper colour */
 .ua-icon { display: inline-grid; place-items: center; flex: none; vertical-align: middle; }
 :root { --ua-knockout: var(--color-paper); }
+
+/* Hand-written HTML boxes tinted with translucent white were designed on a dark page (the tint is only visible there);
+   in light theme they get the dark ink surface they were drawn for, instead of pale text on pale paper. */
+:root:not(.dark) .prose-journal > div[style*="rgba(255, 255, 255"] { background: var(--color-ink) !important; color: var(--color-paper); }
