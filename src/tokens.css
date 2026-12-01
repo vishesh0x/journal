@@ -75,7 +75,7 @@
   --code-keyword: oklch(45% 0.2 300);
   --code-string: oklch(43% 0.12 150);
   --code-number: oklch(46% 0.15 55);
-  --code-comment: oklch(50% 0.02 270);
+  --code-comment: oklch(46% 0.02 270); /* 46%: 50% measured 4.36:1 on the code background, under the 4.5:1 minimum */
   --code-fn: oklch(44% 0.17 262);
   --code-type: oklch(46% 0.14 20);
 
