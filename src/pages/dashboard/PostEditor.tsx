@@ -454,7 +454,7 @@ export default function PostEditor() {
                 <TextArea
                   id="post-excerpt"
                   label="Excerpt"
-                  rows={2}
+                  rows={3}
                   value={form.excerpt ?? ""}
                   onChange={(e) => set("excerpt")(e.target.value)}
                   hint="Shown on tiles and in the feed. Left empty, it is taken from the start of the post."
