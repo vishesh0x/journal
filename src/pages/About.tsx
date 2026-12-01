@@ -52,12 +52,15 @@ export default function About() {
           />
         ) : null}
       </header>
-      <div className="band row-2">
-        <h2 className="h-section sticky-head">
-          The longer version
-        </h2>
-        <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" />
-      </div>
+      {/* hidden while it is empty or still the starter text, which readers would see as an unfinished page */}
+      {settings.about_markdown?.trim() && !settings.about_markdown.includes("Write something about yourself here") ? (
+        <div className="band row-2">
+          <h2 className="h-section sticky-head">
+            The longer version
+          </h2>
+          <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" />
+        </div>
+      ) : null}
     </div>
   );
 }
