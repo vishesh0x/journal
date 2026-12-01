@@ -1,37 +1,35 @@
-import { useEffect, useRef } from "react";
-import { animate } from "animejs";
 import { Moon, Sun } from "lucide-react";
+import sunAnim from "react-useanimations/lib/sun";
+import moonAnim from "react-useanimations/lib/moon";
+import { AnimatedHost } from "@/components/animated-icon";
 import { useAppearance } from "@/lib/appearance";
 
 /** Light/dark switch. Hidden site-wide when the owner turns "Light / dark switch" off in Appearance. */
 export function ThemeToggle({ always = false }: { always?: boolean }) {
-  const { dark, toggleTheme, appearance, motion } = useAppearance();
-  const icon = useRef<HTMLSpanElement>(null);
-  const first = useRef(true);
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (icon.current && motion("anim_hover")) {
-      animate(icon.current, { rotate: [-90, 0], scale: [0.5, 1], opacity: [0, 1], duration: 520, ease: "outBack" });
-    }
-  }, [dark]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  const { dark, toggleTheme, appearance } = useAppearance();
   if (!always && !appearance.theme_toggle) return null;
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-pressed={dark}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      title={dark ? "Light theme" : "Dark theme"}
-      className="nav-btn nav-icon"
+    // keyed by theme, so the new icon mounts fresh and plays on hover
+    <AnimatedHost
+      key={dark ? "sun" : "moon"}
+      animation={dark ? sunAnim : moonAnim}
+      fallback={dark ? Sun : Moon}
+      size={20}
+      as={(events, icon) => (
+        <button
+          type="button"
+          {...events}
+          onClick={toggleTheme}
+          aria-pressed={dark}
+          aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+          title={dark ? "Light theme" : "Dark theme"}
+          className="nav-btn nav-icon"
+        >
+          <span style={{ display: "grid", placeItems: "center" }}>{icon}</span>
+        </button>
+      )}
     >
-      <span ref={icon} style={{ display: "grid", placeItems: "center" }}>
-        {dark ? <Sun size={18} strokeWidth={1.75} aria-hidden="true" /> : <Moon size={18} strokeWidth={1.75} aria-hidden="true" />}
-      </span>
-    </button>
+      {null}
+    </AnimatedHost>
   );
 }

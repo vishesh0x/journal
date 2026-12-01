@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Clock, ListTree } from "lucide-react";
@@ -54,7 +54,7 @@ function PostView({ post, more }: { post: PostFull; more: PostSummary[] }) {
   const { settings, appearance, motion } = useAppearance();
   const layout = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement>(null);
-  const toc = extractToc(post.content_md);
+  const toc = useMemo(() => extractToc(post.content_md), [post.content_md]);
   const showToc = appearance.post_toc && toc.length > 2;
   const active = useActiveHeading(showToc ? toc.map((t) => t.id) : [], post.slug);
   useParallax(cover, motion() && Boolean(post.cover_url || appearance.show_cover_art), post.slug);

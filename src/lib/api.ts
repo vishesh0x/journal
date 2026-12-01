@@ -4,8 +4,9 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
     credentials: "include",
-    headers: { ...JSON_HEADERS, ...(options.headers ?? {}) },
     ...options,
+    // FormData bodies set their own multipart Content-Type.
+    headers: options.body instanceof FormData ? options.headers : { ...JSON_HEADERS, ...(options.headers ?? {}) },
   });
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -26,12 +27,11 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body: body ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
-  upload: async <T>(path: string, file: File): Promise<T> => {
+  upload: <T>(path: string, file: File) => {
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch(`/api${path}`, { method: "POST", credentials: "include", body: form });
-    if (!res.ok) throw new Error("Upload failed");
-    return res.json() as Promise<T>;
+    // Goes through request() so the server's reason (too large, wrong type) reaches the user.
+    return request<T>(path, { method: "POST", body: form });
   },
 };
 

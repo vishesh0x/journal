@@ -1,13 +1,13 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
 import remarkRehype from "remark-rehype";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
 import rehypeHighlight from "rehype-highlight";
 import rehypeStringify from "rehype-stringify";
-import GithubSlugger from "github-slugger";
 import type { Element, Root } from "hast";
 import type { Options as SanitizeSchema } from "rehype-sanitize";
 
@@ -19,6 +19,10 @@ function rehypeLazyImages() {
     if ("tagName" in node && node.tagName === "img") {
       node.properties = { ...node.properties, loading: "lazy", decoding: "async" };
     }
+    // Task-list boxes are read-only; a label tells screen readers what each one means.
+    if ("tagName" in node && node.tagName === "input" && node.properties?.type === "checkbox") {
+      node.properties = { ...node.properties, ariaLabel: node.properties.checked ? "Done" : "Not done" };
+    }
     for (const child of node.children ?? []) {
       if (child.type === "element") visit(child as Element);
     }
@@ -26,6 +30,18 @@ function rehypeLazyImages() {
   return (tree: Root) => {
     visit(tree);
   };
+}
+
+// Footnote ids are prefixed by remark-rehype and again by rehype-sanitize, while their links carry only one
+// prefix, so footnote links pointed nowhere. This puts the ids back to the single prefix the links use.
+function rehypeFootnoteIds() {
+  function visit(node: Element | Root) {
+    if ("tagName" in node && typeof node.properties?.id === "string") {
+      node.properties.id = node.properties.id.replace(/^(user-content-)+/, "user-content-");
+    }
+    for (const child of node.children ?? []) if (child.type === "element") visit(child as Element);
+  }
+  return (tree: Root) => visit(tree);
 }
 
 
@@ -84,9 +100,50 @@ const BLOCK_START = /^ {0,3}<(div|section|figure|details|aside|table)\b/i;
 /**
  * Markdown ends an HTML block at the first blank line and turns 4-space-indented lines after it into code,
  * which is exactly what hand-indented, commented HTML looks like. For a balanced HTML block this removes the
- * blank lines and leading indent so it is read as one block. Fenced code is never touched, and a block that
- * never closes is left exactly as written.
+ * leading indent and the blank lines between tags, so the tags stay one block. Blank lines next to Markdown
+ * text are kept (Markdown inside HTML needs them), and code fences and <pre> keep their own lines.
+ * Fenced code outside HTML is never touched, and a block that never closes is left exactly as written.
  */
+function tidyHtmlBlock(block: string[]): string[] {
+  const isTag = (l: string) => /^\s*<\/?[a-z!]/i.test(l);
+  const out: string[] = [];
+  let fence: { marker: string; indent: number } | null = null;
+  let inPre = false;
+  block.forEach((line, k) => {
+    const trimmed = line.trim();
+    if (fence) {
+      // code keeps its own indentation, less the indentation of its opening fence
+      if (trimmed.startsWith(fence.marker)) {
+        out.push(trimmed, ""); // a fence needs blank lines around it to leave the HTML block
+        fence = null;
+      } else out.push(line.replace(new RegExp(`^ {0,${fence.indent}}`), ""));
+      return;
+    }
+    if (inPre) {
+      out.push(line);
+      if (/<\/pre>/i.test(line)) inPre = false;
+      return;
+    }
+    const f = /^(\s*)(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      fence = { marker: f[2]!, indent: f[1]!.length };
+      if (out.length && out[out.length - 1] !== "") out.push("");
+      out.push(trimmed);
+      return;
+    }
+    if (/<pre\b/i.test(line) && !/<\/pre>/i.test(line)) inPre = true;
+    if (trimmed === "") {
+      if (out[out.length - 1] === "") return;
+      const prev = out[out.length - 1];
+      const next = block.slice(k + 1).find((l) => l.trim() !== "");
+      if (prev !== undefined && prev !== "" && next !== undefined && (!isTag(prev) || !isTag(next))) out.push("");
+      return;
+    }
+    out.push(trimmed);
+  });
+  return out;
+}
+
 export function normalizeHtmlBlocks(markdown: string): string {
   const lines = markdown.split("\n");
   const out: string[] = [];
@@ -119,8 +176,7 @@ export function normalizeHtmlBlocks(markdown: string): string {
         }
       }
       if (closed) {
-        for (const l of lines.slice(i, j + 1)) if (l.trim() !== "") out.push(l.trim());
-        out.push("");
+        out.push(...tidyHtmlBlock(lines.slice(i, j + 1)), "");
         i = j + 1;
         continue;
       }
@@ -166,11 +222,14 @@ const build = (resizing: boolean) =>
   unified()
     .use(remarkParse)
     .use(remarkGfm)
+    // One Enter is a new line, as in any writing app; a blank line still starts a new paragraph.
+    .use(remarkBreaks)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeSafeStyle)
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeLazyImages)
+    .use(rehypeFootnoteIds)
     .use(resizing ? rehypeResizedImages : () => undefined)
     // Runs after sanitising, so the token classes it adds are kept. Mermaid source stays plain for the diagram renderer.
     .use(rehypeHighlight, { detect: false, plainText: ["mermaid", "text", "plain"] })
@@ -185,47 +244,32 @@ export function renderMarkdown(markdown: string, resizing = false): string {
   return String(processor.processSync(normalizeHtmlBlocks(markdown)));
 }
 
-export function readingMinutes(markdown: string): number {
-  const words = markdown.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
-export function makeExcerpt(markdown: string, length = 180): string {
-  const plain = markdown
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_`~-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (plain.length <= length) return plain;
-  return plain.slice(0, length).replace(/\s+\S*$/, "") + "…";
-}
-
-export function slugify(input: string): string {
-  const slugger = new GithubSlugger();
-  const slug = slugger.slug(input || "untitled");
-  return slug || "untitled";
-}
-
 export type TocItem = { id: string; text: string; depth: number };
 
-export function extractToc(markdown: string): TocItem[] {
-  const slugger = new GithubSlugger();
-  const items: TocItem[] = [];
-  let inFence = false;
-  for (const line of markdown.split("\n")) {
-    if (line.trim().startsWith("```")) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
-    const match = /^(#{2,3})\s+(.+?)\s*$/.exec(line);
-    if (!match) continue;
-    const text = (match[2] ?? "").replace(/[*_`]/g, "");
-    items.push({ id: slugger.slug(text), text, depth: (match[1] ?? "##").length });
+function textOf(node: Element | Root): string {
+  let text = "";
+  for (const child of node.children ?? []) {
+    if (child.type === "text") text += child.value;
+    else if (child.type === "element") text += textOf(child as Element);
   }
+  return text;
+}
+
+/** The h2/h3 headings of the rendered post, with the exact ids rehype-slug gave them, so TOC links always land. */
+export function extractToc(markdown: string): TocItem[] {
+  if (!markdown) return [];
+  const processor = processors.plain;
+  const tree = processor.runSync(processor.parse(normalizeHtmlBlocks(markdown))) as Root;
+  const items: TocItem[] = [];
+  const visit = (node: Element | Root) => {
+    for (const child of node.children ?? []) {
+      if (child.type !== "element") continue;
+      const el = child as Element;
+      if ((el.tagName === "h2" || el.tagName === "h3") && typeof el.properties?.id === "string") {
+        items.push({ id: el.properties.id, text: textOf(el).trim(), depth: el.tagName === "h2" ? 2 : 3 });
+      } else visit(el);
+    }
+  };
+  visit(tree);
   return items;
 }

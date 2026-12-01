@@ -13,6 +13,8 @@ import { UploadField } from "@/components/upload-field";
 import { MediaPicker } from "@/components/media-picker";
 import { optimizedImageUrl } from "@/lib/image";
 import { api, type Tag } from "@/lib/api";
+import { codeBlock, handleMarkdownKeys, insertBlock, link, prefixLines, wrap } from "@/lib/md-editor";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 type Draft = {
   title: string;
@@ -31,21 +33,21 @@ type Draft = {
   noindex: boolean | number;
 };
 
-type ToolbarAction = { icon: LucideIcon; title: string; before: string; after?: string; block?: boolean };
+type ToolbarAction = { icon: LucideIcon; title: string; run: (el: HTMLTextAreaElement) => void };
 
 const toolbar: ToolbarAction[] = [
-  { icon: Heading2, title: "Heading", before: "\n## ", block: true },
-  { icon: Bold, title: "Bold", before: "**", after: "**" },
-  { icon: Italic, title: "Italic", before: "_", after: "_" },
-  { icon: Quote, title: "Quote", before: "\n> ", block: true },
-  { icon: List, title: "Bulleted list", before: "\n- ", block: true },
-  { icon: ListOrdered, title: "Numbered list", before: "\n1. ", block: true },
-  { icon: Code, title: "Inline code", before: "`", after: "`" },
-  { icon: CodeXml, title: "Code block", before: "\n```js\n", after: "\n```\n" },
-  { icon: Boxes, title: "Nested boxes diagram (Mermaid)", before: "\n```mermaid\nflowchart TB\n  subgraph JDK[\"JDK: Java Development Kit\"]\n    DT[\"Development tools\"]\n    subgraph JRE[\"JRE: Java Runtime Environment\"]\n      JCL[\"Class libraries\"]\n      JVM[\"JVM\"]\n    end\n  end\n```\n", block: true },
-  { icon: Workflow, title: "Diagram (Mermaid)", before: "\n```mermaid\nflowchart LR\n  A[Idea] --> B[Draft] --> C[Publish]\n```\n", block: true },
-  { icon: Link2, title: "Link", before: "[", after: "](https://)" },
-  { icon: Minus, title: "Divider", before: "\n\n---\n\n", block: true },
+  { icon: Heading2, title: "Heading", run: (el) => prefixLines(el, "## ") },
+  { icon: Bold, title: "Bold (Ctrl+B)", run: (el) => wrap(el, "**", "**", "bold") },
+  { icon: Italic, title: "Italic (Ctrl+I)", run: (el) => wrap(el, "_", "_", "italic") },
+  { icon: Quote, title: "Quote", run: (el) => prefixLines(el, "> ") },
+  { icon: List, title: "Bulleted list", run: (el) => prefixLines(el, "- ") },
+  { icon: ListOrdered, title: "Numbered list", run: (el) => prefixLines(el, (i) => `${i + 1}. `) },
+  { icon: Code, title: "Inline code", run: (el) => wrap(el, "`", "`", "code") },
+  { icon: CodeXml, title: "Code block", run: (el) => codeBlock(el, "js") },
+  { icon: Boxes, title: "Nested boxes diagram (Mermaid)", run: (el) => insertBlock(el, "```mermaid\nflowchart TB\n  subgraph JDK[\"JDK: Java Development Kit\"]\n    DT[\"Development tools\"]\n    subgraph JRE[\"JRE: Java Runtime Environment\"]\n      JCL[\"Class libraries\"]\n      JVM[\"JVM\"]\n    end\n  end\n```") },
+  { icon: Workflow, title: "Diagram (Mermaid)", run: (el) => insertBlock(el, "```mermaid\nflowchart LR\n  A[Idea] --> B[Draft] --> C[Publish]\n```") },
+  { icon: Link2, title: "Link (Ctrl+K)", run: link },
+  { icon: Minus, title: "Divider", run: (el) => insertBlock(el, "---") },
 ];
 
 function toLocalInput(iso: string | null): string {
@@ -91,6 +93,8 @@ export default function PostEditor() {
 
   const dirty = form ? JSON.stringify([form, tagIds]) !== saved.current : false;
   const markdown = form?.content_md ?? "";
+  // The preview (and any diagrams in it) redraws after a short pause in typing, not on every key.
+  const previewMarkdown = useDebouncedValue(markdown, 300);
   const words = useMemo(() => markdown.trim().split(/\s+/).filter(Boolean).length, [markdown]);
   const allTags = query.data?.tags ?? [];
   const chosenTags = allTags.filter((t) => tagIds.includes(t.id));
@@ -98,11 +102,13 @@ export default function PostEditor() {
   const save = useMutation({
     mutationFn: (overrides: Partial<Draft> = {}) => {
       const next = { ...(form as Draft), ...overrides };
-      return api.put(`/posts/admin/${id}`, { ...next, tagIds }).then(() => next);
+      const tags = tagIds;
+      return api.put(`/posts/admin/${id}`, { ...next, tagIds: tags }).then(() => ({ next, tags, overrides }));
     },
-    onSuccess: (next) => {
-      setForm(next);
-      saved.current = JSON.stringify([next, tagIds]);
+    onSuccess: ({ next, tags, overrides }) => {
+      // Only the fields this save changed (e.g. status) are applied: edits typed while it ran are kept.
+      setForm((prev) => (prev ? { ...prev, ...overrides } : next));
+      saved.current = JSON.stringify([next, tags]);
       setError(null);
       setStatus("Saved");
       queryClient.invalidateQueries({ queryKey: ["admin-posts"] });
@@ -148,24 +154,11 @@ export default function PostEditor() {
     return (value: Draft[K]) => setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
   }
 
-  function insertAtCursor(before: string, after = "", block = false) {
+  function insertImage(url: string, alt: string) {
     const el = textRef.current;
-    const current = form?.content_md ?? "";
-    if (!el) {
-      setForm((prev) => (prev ? { ...prev, content_md: `${current}\n${before}${after}` } : prev));
-      return;
-    }
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const selected = current.slice(start, end);
-    const insertion = block ? `${before}${selected}` : `${before}${selected}${after}`;
-    const next = current.slice(0, start) + insertion + current.slice(end);
-    setForm((prev) => (prev ? { ...prev, content_md: next } : prev));
-    requestAnimationFrame(() => {
-      el.focus();
-      const caret = start + insertion.length - (block ? 0 : after.length);
-      el.setSelectionRange(caret, caret);
-    });
+    const md = `![${alt}](${url})`;
+    if (el) insertBlock(el, md);
+    else setForm((prev) => (prev ? { ...prev, content_md: `${prev.content_md.replace(/\s*$/, "")}\n\n${md}\n` } : prev));
   }
 
   function filenameToAlt(name: string): string {
@@ -178,7 +171,7 @@ export default function PostEditor() {
     setInserting(true);
     try {
       const res = await api.upload<{ url: string }>("/media/upload", file);
-      insertAtCursor(`\n![${filenameToAlt(file.name)}](${res.url})\n`, "", true);
+      insertImage(res.url, filenameToAlt(file.name));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -325,7 +318,7 @@ export default function PostEditor() {
                     type="button"
                     title={action.title}
                     aria-label={action.title}
-                    onClick={() => insertAtCursor(action.before, action.after ?? "", action.block)}
+                    onClick={() => textRef.current && action.run(textRef.current)}
                     className="tool-btn"
                   >
                     <Icon as={action.icon} />
@@ -366,6 +359,7 @@ export default function PostEditor() {
                   ref={textRef}
                   value={markdown}
                   onChange={(e) => set("content_md")(e.target.value)}
+                  onKeyDown={handleMarkdownKeys}
                   onPaste={(e) => {
                     const file = Array.from(e.clipboardData.files ?? [])[0];
                     if (file && file.type.startsWith("image/")) {
@@ -411,7 +405,7 @@ export default function PostEditor() {
                     {form.cover_url ? (
                       <img src={optimizedImageUrl(form.cover_url, { width: 1200 }, false) ?? undefined} alt="" className="cover mt-6" />
                     ) : null}
-                    <MarkdownContent markdown={markdown} className="mt-6" />
+                    <MarkdownContent markdown={previewMarkdown} className="mt-6" />
                   </article>
                 </div>
               </aside>
@@ -509,7 +503,7 @@ export default function PostEditor() {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Insert an image"
-        onPick={({ url, name }) => insertAtCursor(`\n![${filenameToAlt(name)}](${url})\n`, "", true)}
+        onPick={({ url, name }) => insertImage(url, filenameToAlt(name))}
       />
     </DashboardShell>
   );

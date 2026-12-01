@@ -1,5 +1,9 @@
 import type { ReactNode, InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Copy, Loader, Trash2, type LucideIcon } from "lucide-react";
+import loadingAnim from "react-useanimations/lib/loading";
+import trashAnim from "react-useanimations/lib/trash2";
+import copyAnim from "react-useanimations/lib/copy";
+import { AnimatedIcon } from "@/components/animated-icon";
 
 export function PageHead({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
@@ -17,7 +21,16 @@ export function StatusChip({ on, children }: { on: boolean; children: ReactNode 
   return <span className={`chip ${on ? "chip-on" : ""}`}>{children}</span>;
 }
 
+// lucide glyphs that have an animated useAnimations twin: spinners loop, delete and copy play on hover
+const ANIMATED = new Map<LucideIcon, Parameters<typeof AnimatedIcon>[0]["animation"]>([
+  [Loader, loadingAnim],
+  [Trash2, trashAnim],
+  [Copy, copyAnim],
+]);
+
 export function Icon({ as: Glyph, size = 18 }: { as: LucideIcon; size?: number }) {
+  const animation = ANIMATED.get(Glyph);
+  if (animation) return <AnimatedIcon animation={animation} fallback={Glyph} size={size + 2} className="icon" />;
   return <Glyph size={size} strokeWidth={2.25} aria-hidden="true" className="icon" />;
 }
 

@@ -26,7 +26,9 @@ There is one owner, one dashboard and no server to look after.
 
 - Syntax-highlighted code, with Paper Mono's real ligatures (`==`, `!=`, `=>`, `>=`) and a slashed zero
 - Mermaid diagrams in fenced blocks tagged `mermaid`, drawn only when they are about to be seen
-- Tables and task lists (GitHub-flavoured Markdown)
+- Tables, task lists and footnotes (GitHub-flavoured Markdown)
+- One Enter is a new line; a blank line starts a new paragraph
+- Editor keys: Ctrl/Cmd+B bold, Ctrl/Cmd+I italic, Ctrl/Cmd+K link, Enter continues a list (Enter on an empty item ends it), Ctrl/Cmd+Z undoes toolbar actions too
 - Images from uploads, including SVG (see Security)
 
 ## Stack
@@ -65,6 +67,8 @@ npm run dev:worker        # http://localhost:8787
 # 5. in another: the frontend with hot reload (proxies /api to the Worker)
 npm run dev               # http://localhost:5173
 ```
+
+Run `npm test` to check the Markdown pipeline (line breaks, HTML boxes, footnotes, contents links, sanitising).
 
 Open http://localhost:5173/auth and create the owner account. That form only works once, while no user exists.
 

@@ -4,6 +4,7 @@ import { requireAdmin } from "../middleware/auth";
 import { verifyPassword } from "../lib/password";
 import { hit } from "../lib/throttle";
 import { HttpError, readJson, safeUrl } from "../lib/validate";
+import { SLUG_RE } from "../lib/content";
 import { MAX_IMAGE_BYTES, inspectImage } from "../lib/image-check";
 import { cleanSocialLinks } from "./settings";
 import { normalizeAppearance } from "../../shared/appearance";
@@ -18,7 +19,6 @@ type Row = Record<string, unknown>;
 
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,199}$/;
 const MAX_BODY = 64 * 1024 * 1024;
 const LONG_COLUMNS = new Set(["content_md", "about_markdown"]);
 const URL_COLUMNS = new Set(["cover_url", "og_image", "canonical_url", "author_avatar_url", "favicon_url", "logo_url", "default_og_image"]);
@@ -178,7 +178,14 @@ app.post("/restore", requireAdmin, async (c) => {
   for (const t of clean.tags) if (typeof t.name !== "string" || !t.name) throw new HttpError(400, "A topic has no name.");
   const postIds = new Set(clean.posts.map((p) => p.id as string));
   const tagIds = new Set(clean.tags.map((t) => t.id as string));
-  const links = clean.post_tags.filter((l) => postIds.has(l.post_id as string) && tagIds.has(l.tag_id as string));
+  // A repeated pair would break the primary key halfway through the restore, so pairs are de-duplicated.
+  const linkSeen = new Set<string>();
+  const links = clean.post_tags.filter((l) => {
+    const key = `${l.post_id}|${l.tag_id}`;
+    if (!postIds.has(l.post_id as string) || !tagIds.has(l.tag_id as string) || linkSeen.has(key)) return false;
+    linkSeen.add(key);
+    return true;
+  });
   if (clean.site_settings.length > 1) throw new HttpError(400, "The backup has more than one settings row.");
 
   const insert = (table: Table, row: Row) => {
@@ -210,9 +217,14 @@ app.post("/restore", requireAdmin, async (c) => {
     ...clean.subscribers.map((r) => insert("subscribers", r)),
   ];
 
-  // The first batch clears the old content and the rest refills it in slices, each slice atomic.
-  await c.env.DB.batch(first);
-  for (let i = 0; i < inserts.length; i += 400) await c.env.DB.batch(inserts.slice(i, i + 400));
+  // A D1 batch is all-or-nothing, so for a normal-sized site clearing and refilling happen in one batch:
+  // if any row fails, the old content is still there. Only very large backups fall back to slices.
+  if (first.length + inserts.length <= 1000) {
+    await c.env.DB.batch([...first, ...inserts]);
+  } else {
+    await c.env.DB.batch(first);
+    for (let i = 0; i < inserts.length; i += 400) await c.env.DB.batch(inserts.slice(i, i + 400));
+  }
 
   return c.json({
     ok: true,

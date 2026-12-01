@@ -48,21 +48,16 @@ app.get("/", cacheControl(60), async (c) => {
   const now = new Date().toISOString();
 
   let tagRow: { id: string; name: string; slug: string; description: string | null } | null = null;
-  let postIdFilter: string[] | null = null;
   if (tagSlug) {
     tagRow = await c.env.DB.prepare("SELECT id, name, slug, description, icon FROM tags WHERE slug = ?")
       .bind(tagSlug)
       .first();
     if (!tagRow) return c.json({ posts: [], total: 0, page, perPage, tag: null });
-    const { results } = await c.env.DB.prepare("SELECT post_id FROM post_tags WHERE tag_id = ?")
-      .bind(tagRow.id)
-      .all<{ post_id: string }>();
-    postIdFilter = results.map((r) => r.post_id);
-    if (postIdFilter.length === 0) return c.json({ posts: [], total: 0, page, perPage, tag: tagRow });
   }
 
-  const filterSql = postIdFilter ? `AND id IN (${postIdFilter.map(() => "?").join(",")})` : "";
-  const filterArgs = postIdFilter ?? [];
+  // A subquery, not a list of ids: D1 allows at most 100 bound values, so a big topic would fail.
+  const filterSql = tagRow ? "AND id IN (SELECT post_id FROM post_tags WHERE tag_id = ?)" : "";
+  const filterArgs = tagRow ? [tagRow.id] : [];
 
   const countRow = await c.env.DB.prepare(
     `SELECT COUNT(*) as count FROM posts WHERE status = 'published' AND published_at <= ? ${filterSql}`,
@@ -204,9 +199,17 @@ app.put("/admin/:id", requireAdmin, async (c) => {
   }
   const tagIds = rawTagIds as string[] | undefined;
 
+  const current = await c.env.DB.prepare("SELECT content_md, excerpt, published_at FROM posts WHERE id = ?").bind(id).first<{
+    content_md: string;
+    excerpt: string | null;
+    published_at: string | null;
+  }>();
+  if (!current) return c.json({ error: "Post not found." }, 404);
+
   if (typeof update.content_md === "string") {
     update.reading_minutes = readingMinutes(update.content_md);
-    if (!update.excerpt) update.excerpt = makeExcerpt(update.content_md);
+    // An empty excerpt, or one still equal to the text generated from the old body, follows the new body.
+    if (!update.excerpt || update.excerpt === makeExcerpt(current.content_md)) update.excerpt = makeExcerpt(update.content_md);
   }
   if (typeof update.slug === "string") {
     update.slug = slugify(update.slug || (typeof patch.title === "string" ? patch.title : "") || "untitled");
@@ -215,12 +218,10 @@ app.put("/admin/:id", requireAdmin, async (c) => {
       .first();
     if (clash) return c.json({ error: "Another post already uses that address." }, 409);
   }
-  if (update.status === "published" && !update.published_at) {
-    const current = await c.env.DB.prepare("SELECT published_at FROM posts WHERE id = ?").bind(id).first<{
-      published_at: string | null;
-    }>();
-    if (!current?.published_at) update.published_at = new Date().toISOString();
-  }
+  // An empty date means "keep the stored one": an editor that never saw the date set on publish must not wipe it,
+  // which would hide a published post everywhere (public queries need published_at <= now).
+  if ("published_at" in update && !update.published_at) delete update.published_at;
+  if (update.status === "published" && !update.published_at && !current.published_at) update.published_at = new Date().toISOString();
 
   const keys = Object.keys(update);
   if (keys.length > 0) {
@@ -239,7 +240,9 @@ app.put("/admin/:id", requireAdmin, async (c) => {
     ];
     if (statements.length > 0) await c.env.DB.batch(statements);
   }
-  return c.json({ ok: true });
+  // The editor takes back what the server decided: the publish date, the cleaned address and the excerpt.
+  const saved = await c.env.DB.prepare("SELECT slug, published_at, excerpt FROM posts WHERE id = ?").bind(id).first();
+  return c.json({ ok: true, ...saved });
 });
 
 app.delete("/admin/:id", requireAdmin, async (c) => {

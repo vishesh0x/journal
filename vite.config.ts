@@ -56,7 +56,7 @@ export default defineConfig({
           if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return "react";
           if (id.includes("@tanstack")) return "query";
           if (id.includes("node_modules/animejs")) return "motion";
-          if (/node_modules\/(unified|remark|rehype|mdast|hast|micromark|unist|vfile|bail|trough|devlop|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|html-void-elements|zwitch|ccount|longest-streak|markdown-table|github-slugger|hast-util|mdast-util|micromark-util|unist-util|trim-lines|estree-util|is-plain-obj|extend|parse-entities|stringify-entities|ungap)/.test(id)) return "markdown";
+          if (/node_modules\/(unified|remark|rehype|mdast|hast|micromark|unist|vfile|bail|trough|devlop|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|html-void-elements|zwitch|ccount|longest-streak|markdown-table|github-slugger|remark-breaks|mdast-util-newline-to-break|mdast-util-find-and-replace|escape-string-regexp|hast-util|mdast-util|micromark-util|unist-util|trim-lines|estree-util|is-plain-obj|extend|parse-entities|stringify-entities|ungap)/.test(id)) return "markdown";
           return undefined;
         },
       },

@@ -3,6 +3,8 @@ import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useStat
 import { animate, createAnimatable, onScroll, splitText, stagger, utils } from "animejs";
 import { ArrowUp } from "lucide-react";
 import { useAppearance } from "@/lib/appearance";
+import arrowUpAnim from "react-useanimations/lib/arrowUp";
+import { AnimatedHost } from "@/components/animated-icon";
 
 const finePointer = () => typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -65,6 +67,25 @@ export function RevealManager() {
       document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-revealed])").forEach((el) => {
         if (seen.has(el)) return;
         seen.add(el);
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight && r.bottom > 0) {
+          // Already on screen: shown at once and only slid into place, never faded up from nothing,
+          // so the first content a reader sees (and the browser measures as the largest paint) is never hidden.
+          el.setAttribute("data-revealed", "");
+          const kind = el.getAttribute("data-reveal") || "up";
+          if (kind !== "fade") {
+            animate(el, {
+              ...(kind === "scale" ? { scale: [0.97, 1] } : { translateY: [16, 0] }),
+              duration: 800,
+              ease: "outExpo",
+              onComplete: () => {
+                el.style.removeProperty("transform");
+                el.style.removeProperty("scale");
+              },
+            });
+          }
+          return;
+        }
         io.observe(el);
       });
     };
@@ -300,8 +321,12 @@ export function BackToTop() {
   const go = useCallback(() => scrollToTop(motion()), [motion]);
   if (!appearance.back_to_top) return null;
   return (
-    <button type="button" className={`to-top${show ? " is-visible" : ""}`} onClick={go} aria-label="Back to top" tabIndex={show ? 0 : -1}>
-      <ArrowUp size={20} strokeWidth={1.75} aria-hidden="true" />
-    </button>
+    <AnimatedHost animation={arrowUpAnim} fallback={ArrowUp} size={22} as={(events, icon) => (
+      <button type="button" {...events} className={`to-top${show ? " is-visible" : ""}`} onClick={go} aria-label="Back to top" tabIndex={show ? 0 : -1}>
+        {icon}
+      </button>
+    )}>
+      {null}
+    </AnimatedHost>
   );
 }

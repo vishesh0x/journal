@@ -7,6 +7,8 @@ import { Field, Icon, Section, StatusChip, TextArea, Toggle } from "@/components
 import { MarkdownContent } from "@/components/markdown-content";
 import { pagePath } from "@/components/site-shell";
 import { api } from "@/lib/api";
+import { handleMarkdownKeys } from "@/lib/md-editor";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 type Draft = {
   title: string;
@@ -38,7 +40,8 @@ export default function PageEditor() {
 
   useEffect(() => {
     const page = query.data;
-    if (!page) return;
+    // Filled once: refetches after a save must not overwrite what is being typed.
+    if (!page || draft) return;
     setDraft({
       title: (page.title as string) ?? "",
       slug: (page.slug as string) ?? "",
@@ -53,7 +56,7 @@ export default function PageEditor() {
       meta_description: (page.meta_description as string) ?? "",
       noindex: Boolean(page.noindex),
     });
-  }, [query.data]);
+  }, [query.data, draft]);
 
   const save = useMutation({
     mutationFn: (patch: Partial<Draft>) => {
@@ -73,7 +76,8 @@ export default function PageEditor() {
         noindex: next.noindex ? 1 : 0,
       });
     },
-    onSuccess: () => {
+    onSuccess: (_data, patch) => {
+      setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
       setError(null);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -84,13 +88,27 @@ export default function PageEditor() {
     onError: (err) => setError(err instanceof Error ? err.message : "Could not save."),
   });
 
+  const previewMarkdown = useDebouncedValue(draft?.content_md ?? "", 300);
+
+  // Ctrl/Cmd+S saves, as in the post editor.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (draft && !save.isPending) save.mutate({});
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [draft, save]);
+
   if (!draft)
     return (
       <DashboardShell>
         <p className="dash-main muted">Loading page…</p>
       </DashboardShell>
     );
-  const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  const set = (patch: Partial<Draft>) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
   const isPublished = draft.status === "published";
 
   return (
@@ -149,6 +167,7 @@ export default function PageEditor() {
                 className="field code-area"
                 value={draft.content_md}
                 onChange={(e) => set({ content_md: e.target.value })}
+                onKeyDown={handleMarkdownKeys}
                 hint="Code fences, tables and Mermaid diagrams work here too."
               />
             </Section>
@@ -182,7 +201,7 @@ export default function PageEditor() {
                   {draft.title || "Untitled page"}
                 </h1>
                 {draft.subtitle ? <p className="lead mt-4">{draft.subtitle}</p> : null}
-                <MarkdownContent markdown={draft.content_md} className="mt-6" />
+                <MarkdownContent markdown={previewMarkdown} className="mt-6" />
               </article>
             </div>
           </aside>

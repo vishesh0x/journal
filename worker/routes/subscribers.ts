@@ -13,18 +13,15 @@ app.post("/subscribe", async (c) => {
   const gate = await hit(c.env.DB, `subscribe:${clientIp(c)}`, 10, 3600);
   if (!gate.allowed) throw new HttpError(429, "Too many sign-ups from this address. Try again later.");
   if (!EMAIL_RE.test(email)) return c.json({ error: "Please enter a valid email address." }, 400);
+  const settings = await c.env.DB.prepare("SELECT newsletter_enabled FROM site_settings WHERE id = 'main'").first<{ newsletter_enabled: number }>();
+  if (settings && !settings.newsletter_enabled) return c.json({ error: "Sign-ups are closed." }, 403);
 
   const existing = await c.env.DB.prepare("SELECT id, status FROM subscribers WHERE email = ?")
     .bind(email)
     .first<{ id: string; status: string }>();
-  if (existing) {
-    if (existing.status !== "active") {
-      await c.env.DB.prepare("UPDATE subscribers SET status='active', unsubscribed_at=NULL WHERE id=?")
-        .bind(existing.id)
-        .run();
-    }
-    return c.json({ ok: true, message: "You’re on the list." });
-  }
+  // An address that unsubscribed is never switched back on from this public form: anyone could type it in,
+  // and no confirmation email exists to prove it is really them. The reply is the same either way.
+  if (existing) return c.json({ ok: true, message: "You’re on the list." });
   await c.env.DB.prepare(
     "INSERT INTO subscribers (id, email, status, token, source, created_at) VALUES (?, ?, 'active', ?, 'site', datetime('now'))",
   )

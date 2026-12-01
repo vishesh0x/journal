@@ -2,6 +2,9 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { animate } from "animejs";
+import menuAnim from "react-useanimations/lib/menu";
+import rssAnim from "react-useanimations/lib/rss";
+import { AnimatedHost, AnimatedIcon } from "@/components/animated-icon";
 import { ArrowUpRight, FileText, Globe, Library, Mail, Menu, Newspaper, Rss, Search as SearchIcon, User, X } from "lucide-react";
 import { api, SOCIAL_PLATFORMS, type StaticPageSummary, type Tag } from "@/lib/api";
 import { useAppearance } from "@/lib/appearance";
@@ -172,7 +175,7 @@ export default function SiteLayout() {
             <div className="nav-end">
               <ThemeToggle />
               <button type="button" className="nav-btn nav-menu-btn nav-icon" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
-                {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+                <AnimatedIcon animation={menuAnim} fallback={menuOpen ? X : Menu} active={menuOpen} size={20} />
                 <span className="visually-hidden">{menuOpen ? "Close menu" : "Open menu"}</span>
               </button>
             </div>
@@ -234,9 +237,9 @@ export default function SiteLayout() {
                 <User size={15} aria-hidden="true" /> About
               </Link>
               {appearance.show_rss ? (
-                <a href="/rss.xml">
-                  <Rss size={15} aria-hidden="true" /> RSS feed
-                </a>
+                <AnimatedHost animation={rssAnim} fallback={Rss} size={15} as={(events, icon, label) => <a href="/rss.xml" {...events}>{icon} {label}</a>}>
+                  RSS feed
+                </AnimatedHost>
               ) : null}
             </div>
             <div className="foot-col">

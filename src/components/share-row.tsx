@@ -1,6 +1,10 @@
 import { useRef, useState } from "react";
 import { animate } from "animejs";
 import { Check, Link2, Mail } from "lucide-react";
+import mailAnim from "react-useanimations/lib/mail";
+import twitterAnim from "react-useanimations/lib/twitterX";
+import linkedinAnim from "react-useanimations/lib/linkedin";
+import { AnimatedHost } from "@/components/animated-icon";
 import { BrandIcon } from "@/lib/icons";
 import { useAppearance } from "@/lib/appearance";
 
@@ -34,15 +38,28 @@ export function ShareRow({ title }: { title: string }) {
         </span>
         {copied ? "Copied" : "Copy link"}
       </button>
-      <a className="share-btn" href={`https://twitter.com/intent/tweet?text=${text}&url=${link}`} target="_blank" rel="noreferrer noopener">
-        <BrandIcon name="x" size={14} /> Post
-      </a>
-      <a className="share-btn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${link}`} target="_blank" rel="noreferrer noopener">
-        <BrandIcon name="linkedin" size={14} /> Share
-      </a>
-      <a className="share-btn" href={`mailto:?subject=${text}&body=${link}`}>
-        <Mail size={15} aria-hidden="true" /> Email
-      </a>
+      {motion("anim_hover") ? (
+        <>
+          <AnimatedHost animation={twitterAnim} fallback={Link2} size={16} as={(events, i, label) => (
+            <a {...events} className="share-btn" href={`https://twitter.com/intent/tweet?text=${text}&url=${link}`} target="_blank" rel="noreferrer noopener">{i} {label}</a>
+          )}>Post</AnimatedHost>
+          <AnimatedHost animation={linkedinAnim} fallback={Link2} size={16} as={(events, i, label) => (
+            <a {...events} className="share-btn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${link}`} target="_blank" rel="noreferrer noopener">{i} {label}</a>
+          )}>Share</AnimatedHost>
+        </>
+      ) : (
+        <>
+          <a className="share-btn" href={`https://twitter.com/intent/tweet?text=${text}&url=${link}`} target="_blank" rel="noreferrer noopener">
+            <BrandIcon name="x" size={14} /> Post
+          </a>
+          <a className="share-btn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${link}`} target="_blank" rel="noreferrer noopener">
+            <BrandIcon name="linkedin" size={14} /> Share
+          </a>
+        </>
+      )}
+      <AnimatedHost animation={mailAnim} fallback={Mail} size={16} as={(events, i, label) => (
+        <a {...events} className="share-btn" href={`mailto:?subject=${text}&body=${link}`}>{i} {label}</a>
+      )}>Email</AnimatedHost>
     </div>
   );
 }

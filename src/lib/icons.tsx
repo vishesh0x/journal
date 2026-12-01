@@ -303,7 +303,6 @@ export function TopicIcon({ icon, name, size = 16, strokeWidth = 1.75, className
 
 /* ---------- brand icons (lucide v1 dropped these) ---------- */
 
-export type BrandName = keyof typeof BRAND_PATHS;
 
 export function BrandIcon({ name, size = 18, className }: { name: string; size?: number; className?: string }) {
   const key = name === "twitter" ? "x" : name;

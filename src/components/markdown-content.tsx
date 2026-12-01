@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { renderMarkdown } from "@/lib/markdown";
-import { api, type SiteSettings } from "@/lib/api";
+import { useResizing } from "@/lib/use-resizing";
 import { useAppearance } from "@/lib/appearance";
 
 let counter = 0;
@@ -26,8 +25,7 @@ function tokenHex(name: string, fallback: string): string {
  * the renderer is loaded only when a post contains one and runs in its strict security mode.
  */
 export function MarkdownContent({ markdown, className = "" }: { markdown: string; className?: string }) {
-  const { data: settings } = useQuery({ queryKey: ["settings", "public"], queryFn: () => api.get<SiteSettings>("/settings") });
-  const resizing = Boolean(settings?.image_resizing_enabled);
+  const resizing = useResizing();
   const html = useMemo(() => renderMarkdown(markdown, resizing), [markdown, resizing]);
   const ref = useRef<HTMLDivElement>(null);
   // Diagrams are redrawn when light/dark or any palette colour changes, so they always match the page.

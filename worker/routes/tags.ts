@@ -25,13 +25,13 @@ app.post("/admin", requireAdmin, async (c) => {
   const name = (typeof body.name === "string" ? body.name : "").trim().slice(0, 80);
   if (!name) return c.json({ error: "Give the topic a name." }, 400);
   const slug = slugify(name);
+  const clash = await c.env.DB.prepare("SELECT id FROM tags WHERE slug = ? AND id != ?").bind(slug, id ?? "").first();
+  if (clash) return c.json({ error: "That topic already exists." }, 409);
   if (id) {
     await c.env.DB.prepare("UPDATE tags SET name=?, slug=?, description=?, icon=? WHERE id=?")
       .bind(name, slug, description ?? null, icon, id)
       .run();
   } else {
-    const clash = await c.env.DB.prepare("SELECT id FROM tags WHERE slug = ?").bind(slug).first();
-    if (clash) return c.json({ error: "That topic already exists." }, 409);
     await c.env.DB.prepare("INSERT INTO tags (id, name, slug, description, icon, created_at) VALUES (?, ?, ?, ?, ?, datetime('now'))")
       .bind(newId("tag"), name, slug, description ?? null, icon)
       .run();

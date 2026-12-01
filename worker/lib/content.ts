@@ -1,5 +1,8 @@
 import GithubSlugger from "github-slugger";
 
+/** Matches every address slugify() can produce, including accented and non-Latin letters. */
+export const SLUG_RE = /^[\p{Ll}\p{Lo}\p{N}\p{M}_-]{1,200}$/u;
+
 export function slugify(input: string): string {
   const slugger = new GithubSlugger();
   const slug = slugger.slug(input || "untitled");
@@ -18,7 +21,10 @@ export function makeExcerpt(markdown: string, length = 180): string {
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_`~-]/g, " ")
+    .replace(/^\[\^[^\]]+\]:.*$/gm, " ")
+    .replace(/\[\^[^\]]+\]/g, "")
+    .replace(/^\s*(?:[-+*]|\d+[.)]|[-*_]{3,})(?:\s+\[[ xX]\])?(?:\s+|$)/gm, " ")
+    .replace(/[#>*_`~]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (plain.length <= length) return plain;
