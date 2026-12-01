@@ -50,6 +50,12 @@ const toolbar: ToolbarAction[] = [
   { icon: Minus, title: "Divider", run: (el) => insertBlock(el, "---") },
 ];
 
+/** "42 of 60 characters", in the alert colour once search engines would cut the text off. */
+function lengthHint(n: number, max: number) {
+  if (n <= max) return `${n} of ${max} characters`;
+  return <span style={{ color: "var(--color-error)", fontWeight: 700 }}>{n} of {max} characters: too long, search results cut it off</span>;
+}
+
 function toLocalInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -435,7 +441,7 @@ export default function PostEditor() {
                   label="Search title"
                   value={form.meta_title ?? ""}
                   onChange={(e) => set("meta_title")(e.target.value)}
-                  hint={`${(form.meta_title ?? form.title ?? "").length} of 60 characters`}
+                  hint={lengthHint((form.meta_title || form.title || "").length, 60)}
                 />
                 <TextArea
                   id="post-meta-desc"
@@ -443,7 +449,7 @@ export default function PostEditor() {
                   rows={3}
                   value={form.meta_description ?? ""}
                   onChange={(e) => set("meta_description")(e.target.value)}
-                  hint={`${(form.meta_description ?? "").length} of 160 characters`}
+                  hint={lengthHint((form.meta_description ?? "").length, 160)}
                 />
                 <TextArea
                   id="post-excerpt"

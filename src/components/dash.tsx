@@ -46,7 +46,7 @@ export function Section({ title, icon, children }: { title: string; icon?: Lucid
   );
 }
 
-type FieldProps = { label: string; hint?: string; id: string };
+type FieldProps = { label: string; hint?: ReactNode; id: string };
 
 export function Field({ label, hint, id, ...rest }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   return (
