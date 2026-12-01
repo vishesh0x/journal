@@ -34,3 +34,24 @@ export function makeExcerpt(markdown: string, length = 180): string {
 export function newId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
 }
+
+/**
+ * What the server decides on every post save, given the cleaned patch and the stored row (mutates `update`):
+ * - the reading time follows the body;
+ * - an empty excerpt, or one still equal to the text generated from the old body, follows the new body;
+ * - an empty date means "keep the stored one": an editor that never saw the date set on publish must not wipe it,
+ *   which would hide a published post everywhere (public queries need published_at <= now);
+ * - publishing a post that never had a date stamps it with `now`.
+ */
+export function applySaveRules(
+  update: Record<string, unknown>,
+  current: { content_md: string; published_at: string | null },
+  now: string,
+) {
+  if (typeof update.content_md === "string") {
+    update.reading_minutes = readingMinutes(update.content_md);
+    if (!update.excerpt || update.excerpt === makeExcerpt(current.content_md)) update.excerpt = makeExcerpt(update.content_md);
+  }
+  if ("published_at" in update && !update.published_at) delete update.published_at;
+  if (update.status === "published" && !update.published_at && !current.published_at) update.published_at = now;
+}

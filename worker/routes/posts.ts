@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../types";
 import { requireAdmin } from "../middleware/auth";
-import { newId, readingMinutes, makeExcerpt, slugify } from "../lib/content";
+import { applySaveRules, newId, slugify } from "../lib/content";
 import { cacheControl } from "../middleware/cache";
 import { HttpError, cleanFields, readJson, type Rule } from "../lib/validate";
 
@@ -206,11 +206,7 @@ app.put("/admin/:id", requireAdmin, async (c) => {
   }>();
   if (!current) return c.json({ error: "Post not found." }, 404);
 
-  if (typeof update.content_md === "string") {
-    update.reading_minutes = readingMinutes(update.content_md);
-    // An empty excerpt, or one still equal to the text generated from the old body, follows the new body.
-    if (!update.excerpt || update.excerpt === makeExcerpt(current.content_md)) update.excerpt = makeExcerpt(update.content_md);
-  }
+  applySaveRules(update, current, new Date().toISOString());
   if (typeof update.slug === "string") {
     update.slug = slugify(update.slug || (typeof patch.title === "string" ? patch.title : "") || "untitled");
     const clash = await c.env.DB.prepare("SELECT id FROM posts WHERE slug = ? AND id != ?")
@@ -218,10 +214,6 @@ app.put("/admin/:id", requireAdmin, async (c) => {
       .first();
     if (clash) return c.json({ error: "Another post already uses that address." }, 409);
   }
-  // An empty date means "keep the stored one": an editor that never saw the date set on publish must not wipe it,
-  // which would hide a published post everywhere (public queries need published_at <= now).
-  if ("published_at" in update && !update.published_at) delete update.published_at;
-  if (update.status === "published" && !update.published_at && !current.published_at) update.published_at = new Date().toISOString();
 
   const keys = Object.keys(update);
   if (keys.length > 0) {
