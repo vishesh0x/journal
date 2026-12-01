@@ -12,6 +12,7 @@ import { ReadingProgress, SplitText, useParallax } from "@/components/motion";
 import { useAppearance } from "@/lib/appearance";
 import { TopicIcon } from "@/lib/icons";
 import { extractToc, type TocItem } from "@/lib/markdown";
+import { useResizing } from "@/lib/use-resizing";
 import { useDocumentMeta } from "@/lib/head";
 import { optimizedImageUrl } from "@/lib/image";
 import { api, type PostFull, type PostSummary } from "@/lib/api";
@@ -54,7 +55,9 @@ function PostView({ post, more }: { post: PostFull; more: PostSummary[] }) {
   const { settings, appearance, motion } = useAppearance();
   const layout = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement>(null);
-  const toc = useMemo(() => extractToc(post.content_md), [post.content_md]);
+  // same resizing flag as MarkdownContent, so both read the one cached render
+  const resizing = useResizing();
+  const toc = useMemo(() => extractToc(post.content_md, resizing), [post.content_md, resizing]);
   const showToc = appearance.post_toc && toc.length > 2;
   const active = useActiveHeading(showToc ? toc.map((t) => t.id) : [], post.slug);
   useParallax(cover, motion() && Boolean(post.cover_url || appearance.show_cover_art), post.slug);

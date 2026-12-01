@@ -238,12 +238,6 @@ const build = (resizing: boolean) =>
 
 const processors = { plain: build(false), resized: build(true) };
 
-export function renderMarkdown(markdown: string, resizing = false): string {
-  const processor = resizing ? processors.resized : processors.plain;
-  if (!markdown) return "";
-  return String(processor.processSync(normalizeHtmlBlocks(markdown)));
-}
-
 export type TocItem = { id: string; text: string; depth: number };
 
 function textOf(node: Element | Root): string {
@@ -255,11 +249,7 @@ function textOf(node: Element | Root): string {
   return text;
 }
 
-/** The h2/h3 headings of the rendered post, with the exact ids rehype-slug gave them, so TOC links always land. */
-export function extractToc(markdown: string): TocItem[] {
-  if (!markdown) return [];
-  const processor = processors.plain;
-  const tree = processor.runSync(processor.parse(normalizeHtmlBlocks(markdown))) as Root;
+function tocOf(tree: Root): TocItem[] {
   const items: TocItem[] = [];
   const visit = (node: Element | Root) => {
     for (const child of node.children ?? []) {
@@ -272,4 +262,25 @@ export function extractToc(markdown: string): TocItem[] {
   };
   visit(tree);
   return items;
+}
+
+// One render feeds both the HTML and the contents list: a post page asks for both, and rendering is the slow part.
+let last: { key: string; html: string; toc: TocItem[] } | null = null;
+
+function render(markdown: string, resizing: boolean) {
+  const key = (resizing ? "1" : "0") + markdown;
+  if (last?.key === key) return last;
+  const processor = resizing ? processors.resized : processors.plain;
+  const tree = processor.runSync(processor.parse(normalizeHtmlBlocks(markdown))) as Root;
+  last = { key, html: String(processor.stringify(tree)), toc: tocOf(tree) };
+  return last;
+}
+
+export function renderMarkdown(markdown: string, resizing = false): string {
+  return markdown ? render(markdown, resizing).html : "";
+}
+
+/** The h2/h3 headings of the rendered post, with the exact ids rehype-slug gave them, so contents links always land. */
+export function extractToc(markdown: string, resizing = false): TocItem[] {
+  return markdown ? render(markdown, resizing).toc : [];
 }
