@@ -140,7 +140,8 @@ app.get("/by-slug/:slug", cacheControl(60), async (c) => {
 
 app.get("/admin", requireAdmin, async (c) => {
   const { results } = await c.env.DB.prepare(
-    "SELECT id,title,slug,status,published_at,updated_at,reading_minutes,featured,cover_url,view_count FROM posts ORDER BY updated_at DESC",
+    // ISO with Z: the stored "YYYY-MM-DD HH:MM:SS" is UTC but browsers read it as local time
+    "SELECT id,title,slug,status,published_at,strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) AS updated_at,reading_minutes,featured,cover_url,view_count FROM posts ORDER BY updated_at DESC",
   ).all();
   return c.json(results);
 });

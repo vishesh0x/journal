@@ -49,7 +49,8 @@ app.get("/admin", requireAdmin, async (c) => {
   const perPage = Math.min(1000, Math.max(1, Math.trunc(Number(c.req.query("perPage")) || 50)));
   const offset = (page - 1) * perPage;
   const [{ results }, countRow] = await Promise.all([
-    c.env.DB.prepare("SELECT id,email,status,created_at FROM subscribers ORDER BY created_at DESC, id LIMIT ? OFFSET ?")
+    c.env.DB.prepare(// ISO with Z: the stored value is UTC but browsers read "YYYY-MM-DD HH:MM:SS" as local time
+      "SELECT id,email,status,strftime('%Y-%m-%dT%H:%M:%SZ', created_at) AS created_at FROM subscribers ORDER BY subscribers.created_at DESC, id LIMIT ? OFFSET ?")
       .bind(perPage, offset)
       .all(),
     c.env.DB.prepare("SELECT COUNT(*) as count FROM subscribers").first<{ count: number }>(),
