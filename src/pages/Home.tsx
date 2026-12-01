@@ -90,7 +90,7 @@ export default function Home() {
               <span />
             )}
             <div className="masthead-actions" data-reveal="">
-              {lead ? (
+              {lead && page === 1 ? ( // on later pages "lead" is that page's first post, not the latest
                 <Link to={`/posts/${lead.slug}`} className="btn">
                   Read the latest <ArrowRight size={16} className="nudge" aria-hidden="true" />
                 </Link>
