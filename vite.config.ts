@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 
 // Plain client-side SPA build — no SSR, no Node server plugins.
 // The output in dist/ is served by Cloudflare's Worker "assets" binding.
@@ -23,6 +24,10 @@ function inlineCss(): Plugin {
           // The file stays in the bundle: lazy route chunks list it as a preload dependency.
         }
       }
+      // The theme script must run before first paint; inline it to save a render-blocking request.
+      // Inserted byte for byte: the CSP allows it by hash (BOOT_SCRIPT_HASH in worker/middleware/security.ts).
+      const boot = readFileSync(path.resolve(__dirname, "public/theme-boot.js"), "utf8");
+      source = source.replace('<script src="/theme-boot.js"></script>', () => `<script>${boot}</script>`);
       html.source = source;
     },
   };

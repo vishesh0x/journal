@@ -6,6 +6,9 @@ import { getFlags } from "../lib/flags";
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** Rejects cross-site writes. SameSite=Lax already blocks the cookie; this closes the gap for odd clients. */
+/** Hash of public/theme-boot.js, which the build inlines into index.html (test/csp.test.ts keeps them in step). */
+export const BOOT_SCRIPT_HASH = "sha256-bxrueRrFzCJfdxVIOhV/XNaYifyCiD6ShpnTIsG5Vvk=";
+
 export const sameOriginWrites = createMiddleware<AppEnv>(async (c, next) => {
   if (MUTATING.has(c.req.method)) {
     const origin = c.req.header("Origin");
@@ -24,7 +27,7 @@ export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
 
   // Scripts are locked to this origin unless the owner saved an analytics snippet in Settings.
   // Cloudflare Web Analytics, when enabled on the zone, injects its own beacon; allow exactly that host.
-  let scriptSrc = "script-src 'self' https://static.cloudflareinsights.com";
+  let scriptSrc = `script-src 'self' '${BOOT_SCRIPT_HASH}' https://static.cloudflareinsights.com`;
   let connectSrc = "connect-src 'self' https://cloudflareinsights.com";
   if (!isApi && wantsHtml && (await getFlags(c.env.DB)).analytics) {
     scriptSrc = "script-src 'self' 'unsafe-inline' https:";
