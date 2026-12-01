@@ -35,6 +35,8 @@ function inlineCss(): Plugin {
 
 export default defineConfig({
   plugins: [inlineCss(), react(), tailwindcss()],
+  // Licence comments go once to the end of each file instead of before every icon (25 KB of repeats in the entry).
+  esbuild: { legalComments: "eof" },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src"), "@shared": path.resolve(__dirname, "./shared") },
   },
