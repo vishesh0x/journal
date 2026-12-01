@@ -19,7 +19,11 @@ export default function Subscribers() {
 
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/subscribers/admin/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-subscribers"] }),
+    onSuccess: () => {
+      // deleting the only row on a later page would leave an empty page that reads "No one has subscribed yet"
+      if (rows.length === 1 && page > 1) setPage(page - 1);
+      return queryClient.invalidateQueries({ queryKey: ["admin-subscribers"] });
+    },
   });
 
   const rows = query.data?.subscribers ?? [];
