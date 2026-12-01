@@ -129,6 +129,7 @@ async function withCoverPreload(
   width: number,
   metaPromise: Promise<PageMeta | null>,
   type: "website" | "article",
+  extraHead = "",
 ) {
   // The asset fetch, the cover lookup and the settings lookup run together, not one after another.
   const [res, cover, flags, meta] = await Promise.all([
@@ -139,7 +140,7 @@ async function withCoverPreload(
   ]);
   if (!(res.headers.get("content-type") ?? "").includes("text/html")) return res;
   const tag = cover ? coverPreload(cover, flags.resizing, sizes, width) : null;
-  if (!tag && !meta) return res;
+  if (!tag && !meta && !extraHead) return res;
   const url = new URL(c.req.url);
   let rewriter = new HTMLRewriter();
   if (meta) {
@@ -151,6 +152,7 @@ async function withCoverPreload(
     .on("head", {
       element(el) {
         if (tag) el.append(tag, { html: true });
+        if (extraHead) el.append(extraHead, { html: true });
         if (meta) el.append(metaTags(meta, url.origin, url.origin + url.pathname, type), { html: true });
       },
     })
@@ -213,6 +215,9 @@ app.get("/posts/:slug", (c) => {
     1600,
     valid ? postMeta(c.env.DB, slug) : Promise.resolve(null),
     "article",
+    // the page's data request starts with the HTML instead of after three rounds of scripts
+    // (same URL and credentials mode as api.get in src/lib/api.ts, or the browser fetches twice)
+    valid ? `<link rel="preload" href="/api/posts/by-slug/${encodeURIComponent(slug)}" as="fetch" crossorigin="use-credentials">` : "",
   );
 });
 
