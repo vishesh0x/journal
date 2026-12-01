@@ -96,6 +96,18 @@ export default function SiteLayout() {
     });
   }, [settings?.analytics_script]);
 
+  // Escape closes the open menu and puts focus back on its button
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      document.querySelector<HTMLButtonElement>(".nav-menu-btn")?.focus();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   // every route change: close the menu, return to the top, and let the new page rise in
   useEffect(() => {
     setMenuOpen(false);
