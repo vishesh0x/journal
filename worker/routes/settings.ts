@@ -74,7 +74,9 @@ export function cleanSocialLinks(value: unknown): string {
     if (!SOCIAL_KEYS.includes(key) || raw === "" || raw === null || raw === undefined) continue;
     if (typeof raw !== "string" || raw.length > 500) throw new HttpError(400, `The ${key} link is not valid.`);
     if (key === "email") {
-      if (!EMAIL_RE.test(raw.replace(/^mailto:/, "").trim())) throw new HttpError(400, "The email link is not valid.");
+      const address = raw.replace(/^mailto:/, "").trim();
+      // ASCII only: the address is scrambled with btoa, which throws on other characters and would fail /api/settings for everyone
+      if (!EMAIL_RE.test(address) || /[^\x20-\x7e]/.test(address)) throw new HttpError(400, "The email link is not valid. Use plain letters (a-z).");
       out[key] = raw.trim();
     } else {
       out[key] = safeUrl(raw, `The ${key} link`) as string;
