@@ -5,6 +5,7 @@ import { animate } from "animejs";
 import menuAnim from "react-useanimations/lib/menu";
 import rssAnim from "react-useanimations/lib/rss";
 import { AnimatedHost, AnimatedIcon } from "@/components/animated-icon";
+import { PageErrorBoundary } from "@/components/error-state";
 import { ArrowUpRight, FileText, Globe, Library, Mail, Menu, Newspaper, Rss, Search as SearchIcon, User, X } from "lucide-react";
 import { api, SOCIAL_PLATFORMS, type StaticPageSummary, type Tag } from "@/lib/api";
 import { useAppearance } from "@/lib/appearance";
@@ -202,9 +203,11 @@ export default function SiteLayout() {
       </header>
 
       <main id="main" ref={main} className="page-main flex-1">
-        <Suspense fallback={<PageSkeleton />}>
-          <Outlet />
-        </Suspense>
+        <PageErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </PageErrorBoundary>
       </main>
 
       <footer className="site-footer">

@@ -1,7 +1,8 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Suspense, lazy, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { PageSkeleton } from "@/components/skeletons";
+import { PageErrorBoundary } from "@/components/error-state";
 
 import SiteLayout from "@/components/site-shell";
 import Home from "@/pages/Home";
@@ -32,9 +33,14 @@ const Appearance = lazy(() => import("@/pages/dashboard/Appearance"));
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { loading, isAuthenticated, isAdmin } = useAuth();
+  const { pathname } = useLocation();
   if (loading) return <PageSkeleton />;
   if (!isAuthenticated || !isAdmin) return <Navigate to="/auth" replace />;
-  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>;
+  return (
+    <PageErrorBoundary resetKey={pathname}>
+      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+    </PageErrorBoundary>
+  );
 }
 
 export default function App() {
