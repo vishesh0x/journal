@@ -89,7 +89,8 @@ function scalar(table: string, column: string, value: unknown): string | number 
     return value;
   }
   if (typeof value !== "string") throw new HttpError(400, `${table}.${column} has an unsupported value.`);
-  const max = LONG_COLUMNS.has(column) ? 500_000 : column === "analytics_script" ? 10_000 : 2_000;
+  // same limits as the Settings form, so a restored site can always be saved again
+  const max = LONG_COLUMNS.has(column) ? 500_000 : 2_000;
   if (value.length > max) throw new HttpError(400, `${table}.${column} is too long.`);
   if (URL_COLUMNS.has(column)) return safeUrl(value, `${table}.${column}`);
   return value;
