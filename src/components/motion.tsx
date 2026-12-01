@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { animate, createAnimatable, onScroll, splitText, stagger, utils } from "animejs";
+import { animate, createAnimatable, onScroll, stagger, utils } from "animejs";
 import { ArrowUp } from "lucide-react";
 import { useAppearance } from "@/lib/appearance";
 import arrowUpAnim from "react-useanimations/lib/arrowUp";
@@ -16,20 +16,37 @@ export function SplitText({ text, as = "h1", className, delay = 0 }: { text: str
   const on = motion("anim_hero_text");
 
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!on || !el) return;
-    const split = splitText(el, { words: { wrap: "clip" } });
+    const words = ref.current?.querySelectorAll<HTMLElement>("[data-word]");
+    if (!on || !words?.length) return;
     // 135%: far enough to stay hidden below the extra room the clip box has for descenders (site.css)
-    utils.set(split.words, { translateY: "135%" });
-    const anim = animate(split.words, { translateY: ["135%", "0%"], duration: 1100, ease: "outExpo", delay: stagger(70, { start: delay }) });
+    utils.set(words, { translateY: "135%" });
+    const anim = animate(words, { translateY: ["135%", "0%"], duration: 1100, ease: "outExpo", delay: stagger(70, { start: delay }) });
     return () => {
       anim.revert();
-      split.revert();
     };
   }, [on, text, delay]);
 
-  // keyed by text: splitText rewrites the DOM, so a new string must mount a fresh element rather than patch the old one
-  return createElement(as, { ref, className, key: text }, text);
+  if (!on) return createElement(as, { className }, text);
+  // Words are wrapped here rather than by anime's splitText, which measured every word's position in turn
+  // (a forced layout per word). Screen readers get the plain sentence; the moving copy is hidden from them.
+  return createElement(
+    as,
+    { ref, className },
+    <span className="visually-hidden">{text}</span>,
+    <span aria-hidden="true">
+      {text.split(/(\s+)/).map((part, i) =>
+        /^\s+$/.test(part) || !part ? (
+          part
+        ) : (
+          <span key={i} style={{ display: "inline-block", overflow: "clip" }}>
+            <span data-word="" style={{ display: "inline-block" }}>
+              {part}
+            </span>
+          </span>
+        ),
+      )}
+    </span>,
+  );
 }
 
 /* ------------------------------------------------------------------ scroll reveal: anything marked data-reveal */
@@ -41,26 +58,49 @@ export function RevealManager() {
   useEffect(() => {
     if (!on) return;
     const seen = new WeakSet<Element>();
+    // The observer's first report on an element says whether it was already on screen when it appeared, without
+    // the forced layout a getBoundingClientRect() right after React's DOM changes costs.
+    const reported = new WeakSet<Element>();
     const io = new IntersectionObserver(
       (entries) => {
-        const hits = entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement);
-        hits.forEach((el, i) => {
+        let i = 0;
+        for (const entry of entries) {
+          const el = entry.target as HTMLElement;
+          const first = !reported.has(el);
+          reported.add(el);
+          if (!entry.isIntersecting) continue;
           io.unobserve(el);
           const kind = el.getAttribute("data-reveal") || "up";
-          el.style.opacity = "0";
           el.setAttribute("data-revealed", "");
+          if (first) {
+            // Already on screen: shown at once and only slid into place, never faded up from nothing,
+            // so the first content a reader sees (and the browser measures as the largest paint) is never hidden.
+            if (kind !== "fade") {
+              animate(el, {
+                ...(kind === "scale" ? { scale: [0.97, 1] } : { translateY: [16, 0] }),
+                duration: 800,
+                ease: "outExpo",
+                onComplete: () => {
+                  el.style.removeProperty("transform");
+                  el.style.removeProperty("scale");
+                },
+              });
+            }
+            continue;
+          }
+          el.style.opacity = "0";
           animate(el, {
             opacity: [0, 1],
             ...(kind === "fade" ? {} : kind === "scale" ? { scale: [0.94, 1] } : { translateY: [32, 0] }),
             duration: 1000,
-            delay: i * 80,
+            delay: i++ * 80,
             ease: "outExpo",
             onComplete: () => {
               el.style.removeProperty("transform");
               el.style.removeProperty("scale");
             },
           });
-        });
+        }
       },
       { rootMargin: "0px 0px -6% 0px", threshold: 0.08 },
     );
@@ -68,25 +108,6 @@ export function RevealManager() {
       document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-revealed])").forEach((el) => {
         if (seen.has(el)) return;
         seen.add(el);
-        const r = el.getBoundingClientRect();
-        if (r.top < innerHeight && r.bottom > 0) {
-          // Already on screen: shown at once and only slid into place, never faded up from nothing,
-          // so the first content a reader sees (and the browser measures as the largest paint) is never hidden.
-          el.setAttribute("data-revealed", "");
-          const kind = el.getAttribute("data-reveal") || "up";
-          if (kind !== "fade") {
-            animate(el, {
-              ...(kind === "scale" ? { scale: [0.97, 1] } : { translateY: [16, 0] }),
-              duration: 800,
-              ease: "outExpo",
-              onComplete: () => {
-                el.style.removeProperty("transform");
-                el.style.removeProperty("scale");
-              },
-            });
-          }
-          return;
-        }
         io.observe(el);
       });
     };
@@ -239,17 +260,38 @@ function keepMeasured(target: Element, observer: { refresh: () => unknown; targe
   };
 }
 
+/**
+ * Runs `setup` once the page has painted. anime's scroll observers measure the page when created; doing that while
+ * React is still committing forced an extra layout. Returns a cleanup that also cancels a setup not yet run.
+ */
+function afterPaint(setup: () => () => void): () => void {
+  let cleanup: (() => void) | undefined;
+  let timer = 0;
+  const frame = requestAnimationFrame(() => {
+    timer = window.setTimeout(() => (cleanup = setup()));
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    cleanup?.();
+  };
+}
+
 export function ReadingProgress({ target }: { target: RefObject<HTMLElement | null> }) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!bar.current || !target.current) return;
-    const observer = onScroll({ target: target.current, enter: "top top", leave: "bottom bottom", sync: true });
-    const anim = animate(bar.current, { scaleX: [0, 1], ease: "linear", autoplay: observer });
-    const stop = keepMeasured(target.current, observer);
-    return () => {
-      stop();
-      anim.revert();
-    };
+    const el = bar.current;
+    const host = target.current;
+    if (!el || !host) return;
+    return afterPaint(() => {
+      const observer = onScroll({ target: host, enter: "top top", leave: "bottom bottom", sync: true });
+      const anim = animate(el, { scaleX: [0, 1], ease: "linear", autoplay: observer });
+      const stop = keepMeasured(host, observer);
+      return () => {
+        stop();
+        anim.revert();
+      };
+    });
   }, [target]);
   // Portalled to <body>: the page container is briefly transformed by the page transition, and a transformed
   // ancestor would turn this fixed bar into one positioned inside the page.
@@ -262,13 +304,15 @@ export function useParallax(container: RefObject<HTMLElement | null>, enabled: b
     const host = container.current;
     const media = host?.querySelector<HTMLElement>(":scope > img, :scope > svg");
     if (!enabled || !host || !media) return;
-    const observer = onScroll({ target: host, enter: "bottom top", leave: "top bottom", sync: true });
-    const anim = animate(media, { translateY: ["-3.5%", "3.5%"], ease: "linear", autoplay: observer });
-    const stop = keepMeasured(host, observer);
-    return () => {
-      stop();
-      anim.revert();
-    };
+    return afterPaint(() => {
+      const observer = onScroll({ target: host, enter: "bottom top", leave: "top bottom", sync: true });
+      const anim = animate(media, { translateY: ["-3.5%", "3.5%"], ease: "linear", autoplay: observer });
+      const stop = keepMeasured(host, observer);
+      return () => {
+        stop();
+        anim.revert();
+      };
+    });
   }, [container, enabled, key]);
 }
 
@@ -314,8 +358,8 @@ export function BackToTop() {
   const { appearance, motion } = useAppearance();
   const [show, setShow] = useState(false);
   useEffect(() => {
+    // no read at mount: pages open at the top, and reading scrollY right after React's commit forced a layout
     const onScroll_ = () => setShow(scrollY > 700);
-    onScroll_();
     addEventListener("scroll", onScroll_, { passive: true });
     return () => removeEventListener("scroll", onScroll_);
   }, []);
