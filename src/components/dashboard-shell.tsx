@@ -35,7 +35,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <div data-surface="app" className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="border-b border-border lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
-        <div className="flex flex-col gap-6 px-5 py-6 lg:h-full">
+        <div className="flex flex-col gap-3 px-5 py-4 lg:h-full lg:gap-6 lg:py-6">
           <div className="flex items-center justify-between">
             <Link to="/" className="dash-brand wordmark">
               <BrandMark name={settings?.site_name} />
@@ -44,7 +44,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <ThemeToggle always />
           </div>
 
-          <nav aria-label="Dashboard" className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
+          {/* phones: one row that scrolls sideways, so the links don't push the page down */}
+          <nav aria-label="Dashboard" className="-mx-5 flex gap-1 overflow-x-auto px-5 *:shrink-0 *:whitespace-nowrap lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
             {NAV.map(({ to, label, end, icon: Glyph }) => (
               <NavLink key={to} to={to} end={end} className="nav-link nav-icon-link">
                 <Glyph size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -53,7 +54,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="mt-auto flex flex-col items-start gap-3">
+          <div className="flex flex-wrap items-center gap-3 lg:mt-auto lg:flex-col lg:items-start">
             <a href="/" target="_blank" rel="noreferrer" className="text-link inline-flex items-center gap-2">
               <ExternalLink size={16} aria-hidden="true" /> View the site
             </a>
