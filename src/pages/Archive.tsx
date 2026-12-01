@@ -31,7 +31,8 @@ export default function Archive() {
         <div>
           <SplitText as="h1" className="display" text="Archive" />
         </div>
-        <p className="lead">
+        {/* no count until the posts arrive: "0 entries" while loading reads as an empty archive */}
+        <p className="lead" style={posts ? undefined : { visibility: "hidden" }}>
           {count} {count === 1 ? "entry" : "entries"} across {Object.keys(byYear).length || 0} {Object.keys(byYear).length === 1 ? "year" : "years"}.
         </p>
       </header>
