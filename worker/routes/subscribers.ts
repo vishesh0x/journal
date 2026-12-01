@@ -49,7 +49,7 @@ app.get("/admin", requireAdmin, async (c) => {
   const perPage = Math.min(1000, Math.max(1, Math.trunc(Number(c.req.query("perPage")) || 50)));
   const offset = (page - 1) * perPage;
   const [{ results }, countRow] = await Promise.all([
-    c.env.DB.prepare("SELECT id,email,status,created_at FROM subscribers ORDER BY created_at DESC LIMIT ? OFFSET ?")
+    c.env.DB.prepare("SELECT id,email,status,created_at FROM subscribers ORDER BY created_at DESC, id LIMIT ? OFFSET ?")
       .bind(perPage, offset)
       .all(),
     c.env.DB.prepare("SELECT COUNT(*) as count FROM subscribers").first<{ count: number }>(),

@@ -34,11 +34,16 @@ export default function Subscribers() {
   }
 
   async function exportCsv() {
-    // Export covers every subscriber, not just the current page.
-    const all = await api.get<SubscribersResponse>("/subscribers/admin?perPage=1000");
+    // Export covers every subscriber: the server sends at most 1000 per page, so pages are fetched until one comes back short.
+    const everyone: SubscribersResponse["subscribers"] = [];
+    for (let p = 1; ; p++) {
+      const batch = await api.get<SubscribersResponse>(`/subscribers/admin?perPage=1000&page=${p}`);
+      everyone.push(...batch.subscribers);
+      if (batch.subscribers.length < batch.perPage) break;
+    }
     const csv = [
       "email,status,joined",
-      ...all.subscribers.map((r) => [r.email, r.status, r.created_at].map(csvCell).join(",")),
+      ...everyone.map((r) => [r.email, r.status, r.created_at].map(csvCell).join(",")),
     ].join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a");
