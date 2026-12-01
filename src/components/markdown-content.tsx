@@ -89,6 +89,10 @@ export function MarkdownContent({ markdown, className = "" }: { markdown: string
         figure.setAttribute("role", "img");
         figure.setAttribute("aria-label", "Diagram");
         figure.innerHTML = svg;
+        // never shrink below 75% of its drawn size (labels stay readable on phones); wider diagrams scroll in the figure
+        const drawn = figure.querySelector("svg");
+        const natural = drawn?.viewBox.baseVal?.width;
+        if (drawn && natural) drawn.style.minWidth = `${Math.round(natural * 0.75)}px`;
         if (!isFigure) holder.replaceWith(figure);
       } catch {
         if (cancelled) return;
