@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { PostCard } from "@/components/post-card";
 import { ErrorState } from "@/components/error-state";
+import NotFound from "@/pages/NotFound";
 import { SplitText } from "@/components/motion";
 import { PostListSkeleton } from "@/components/skeletons";
 import { TopicIcon } from "@/lib/icons";
@@ -20,6 +21,7 @@ export default function TagDetail() {
   useDocumentMeta({ title: data?.tag?.name ?? slug, description: data?.tag?.description });
 
   if (query.isError) return <ErrorState onRetry={() => query.refetch()} />;
+  if (data && !data.tag) return <NotFound />;
 
   const total = data?.total ?? 0;
   const name = data?.tag?.name ?? slug ?? "";
