@@ -20,14 +20,16 @@ export default function Settings() {
 
   const save = useMutation({
     mutationFn: () => {
-      // appearance is saved from its own page; leaving it out here means this form can never overwrite it
-      const { appearance: _appearance, ...rest } = form!;
+      // appearance and theme are saved from the Appearance page; leaving them out means this form can never overwrite them
+      const { appearance: _appearance, theme_mode: _theme, ...rest } = form!;
       return api.put("/settings/admin", rest);
     },
     onSuccess: () => {
       setSaved(true);
       setError(null);
       queryClient.invalidateQueries({ queryKey: ["settings", "public"] });
+      // the cached admin copy is stale now; without this, reopening Settings showed (and re-saved) the old values
+      queryClient.invalidateQueries({ queryKey: ["admin-settings"] });
       setTimeout(() => setSaved(false), 2500);
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Could not save."),
