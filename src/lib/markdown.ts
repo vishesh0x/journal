@@ -34,6 +34,43 @@ function rehypeLazyImages() {
   };
 }
 
+// GitHub-style callouts: "> [!info] Title" on the first line becomes a labelled box instead of a pull quote
+// showing the raw marker. Types are free-form words; warning and caution get the alert colour in CSS.
+function rehypeCallouts() {
+  function visit(node: Element | Root) {
+    for (const child of node.children ?? []) {
+      if (child.type !== "element") continue;
+      const el = child as Element;
+      if (el.tagName === "blockquote") {
+        const first = el.children.find((c): c is Element => c.type === "element");
+        const text = first?.tagName === "p" ? first.children[0] : undefined;
+        const m = text?.type === "text" ? /^\[!([a-z]+)\][ \t]*/i.exec(text.value) : null;
+        if (first && text?.type === "text" && m) {
+          const kind = m[1]!.toLowerCase();
+          text.value = text.value.slice(m[0].length);
+          // the rest of the marker's line is the title; without one, the type names it
+          const br = first.children.findIndex((c) => c.type === "element" && (c as Element).tagName === "br");
+          const titleNodes = br === -1 ? first.children.splice(0) : first.children.splice(0, br + 1).slice(0, -1);
+          const lead = first.children[0];
+          if (lead?.type === "text") lead.value = lead.value.replace(/^\s+/, "");
+          if (lead?.type === "text" && !lead.value) first.children.shift();
+          const hasTitle = titleNodes.some((n) => n.type !== "text" || n.value.trim());
+          const title: Element = {
+            type: "element",
+            tagName: "p",
+            properties: { className: ["callout-title"] },
+            children: hasTitle ? titleNodes : [{ type: "text", value: kind[0]!.toUpperCase() + kind.slice(1) }],
+          };
+          el.properties = { ...el.properties, className: ["callout", `callout-${kind}`] };
+          el.children.splice(el.children.indexOf(first), first.children.length ? 0 : 1, title);
+        }
+      }
+      visit(el);
+    }
+  }
+  return (tree: Root) => visit(tree);
+}
+
 // Footnote ids are prefixed by remark-rehype and again by rehype-sanitize, while their links carry only one
 // prefix, so footnote links pointed nowhere. This puts the ids back to the single prefix the links use.
 function rehypeFootnoteIds() {
@@ -232,6 +269,7 @@ const build = (resizing: boolean) =>
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeLazyImages)
     .use(rehypeFootnoteIds)
+    .use(rehypeCallouts)
     .use(resizing ? rehypeResizedImages : () => undefined)
     // Runs after sanitising, so the token classes it adds are kept. Mermaid source stays plain for the diagram renderer.
     .use(rehypeHighlight, { detect: false, plainText: ["mermaid", "text", "plain"] })

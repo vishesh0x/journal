@@ -246,6 +246,14 @@ a.chip:hover, button.chip:hover { border-color: var(--color-accent); color: var(
 .prose-journal .contains-task-list { list-style: none; padding-left: 0.2em; }
 .prose-journal .task-list-item input[type="checkbox"] { margin: 0 0.5em 0 0; vertical-align: -0.1em; accent-color: var(--color-signal); }
 .prose-journal h4 { font-size: 1.2rem; }
+.prose-journal blockquote.callout {
+  margin-inline: 0; padding: var(--space-md) var(--space-lg); border: 0; border-inline-start: 4px solid var(--color-signal);
+  border-radius: var(--radius-panel); background: var(--color-paper-3);
+  font-family: inherit; font-weight: inherit; letter-spacing: normal; font-size: inherit; line-height: inherit;
+}
+.prose-journal blockquote.callout > * + * { margin-top: 0.5em; }
+.prose-journal .callout-title { font-weight: 700; }
+.prose-journal :is(.callout-warning, .callout-caution) { border-inline-start-color: var(--color-error); }
 .prose-journal del { text-decoration-thickness: 2px; color: var(--color-muted); }
 .prose-journal .footnotes { margin-top: 3em; padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
 .prose-journal sup a { text-decoration: none; display: inline-block; min-inline-size: 24px; min-block-size: 24px; text-align: center; }

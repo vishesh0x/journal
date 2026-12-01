@@ -44,3 +44,13 @@ test("unsafe styles and scripts are removed", () => {
 test("a # heading in the body becomes an h2, so the page keeps one h1", () => {
   assert.match(renderMarkdown("# Java Basics"), /^<h2 id="java-basics">Java Basics<\/h2>$/);
 });
+
+test("a [!info] callout becomes a labelled box without the marker", () => {
+  const html = renderMarkdown("> [!info] The short version\n> Body **text**.");
+  assert.match(html, /<blockquote class="callout callout-info">/);
+  assert.match(html, /<p class="callout-title">The short version<\/p>/);
+  assert.match(html, /<p>Body <strong>text<\/strong>.<\/p>/);
+  assert.doesNotMatch(html, /\[!info\]/);
+  assert.match(renderMarkdown("> [!warning]\n> Careful."), /<p class="callout-title">Warning<\/p>/);
+  assert.match(renderMarkdown("> plain quote"), /<blockquote>/);
+});
