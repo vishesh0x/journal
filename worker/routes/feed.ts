@@ -54,13 +54,14 @@ app.get("/sitemap.xml", cacheControl(300), async (c) => {
   const origin = new URL(c.req.url).origin;
   const now = new Date().toISOString();
   const { results: posts } = await c.env.DB.prepare(
-    "SELECT slug, updated_at FROM posts WHERE status='published' AND published_at <= ? AND noindex = 0",
+    // sitemaps need W3C dates; updated_at is stored as "YYYY-MM-DD HH:MM:SS"
+    "SELECT slug, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) AS updated_at FROM posts WHERE status='published' AND published_at <= ? AND noindex = 0",
   )
     .bind(now)
     .all<{ slug: string; updated_at: string }>();
   const { results: pages } = await c.env.DB.prepare(
-    "SELECT slug, updated_at FROM pages WHERE status='published' AND noindex = 0",
-  ).all<{ slug: string; updated_at: string }>();
+    "SELECT slug, system_key, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) AS updated_at FROM pages WHERE status='published' AND noindex = 0",
+  ).all<{ slug: string; system_key: string | null; updated_at: string }>();
 
   const staticUrls = ["", "/archive", "/about"];
   const urls = [
@@ -69,7 +70,8 @@ app.get("/sitemap.xml", cacheControl(300), async (c) => {
       (p) => `<url><loc>${origin}/posts/${escapeXml(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
     ),
     ...pages.map(
-      (p) => `<url><loc>${origin}/p/${escapeXml(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
+      // built-in pages (privacy, terms) live at the root, as in llms.txt
+      (p) => `<url><loc>${origin}${p.system_key ? "/" : "/p/"}${escapeXml(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
     ),
   ].join("");
 
