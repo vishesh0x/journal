@@ -31,7 +31,7 @@ export function safeUrl(value: unknown, field = "URL"): string | null {
   return trimmed;
 }
 
-export type Rule = "url" | "bool" | "int" | "text" | "long" | "accent" | "date" | `enum:${string}`;
+export type Rule = "url" | "bool" | "int" | "text" | "long" | "date" | `enum:${string}`;
 
 const LIMITS = { text: 2_000, long: 500_000 } as const;
 
@@ -49,10 +49,6 @@ export function cleanFields(input: Record<string, unknown>, rules: Record<string
       const n = Number(value);
       if (!Number.isFinite(n)) throw new HttpError(400, `${field} must be a number.`);
       out[field] = Math.trunc(n);
-    } else if (rule === "accent") {
-      if (value === "" || value === null) out[field] = "";
-      else if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) out[field] = value;
-      else throw new HttpError(400, "Accent must be a 6-digit hex colour like #20294c.");
     } else if (rule === "date") {
       if (value === null || value === "") out[field] = null;
       else if (typeof value === "string" && !Number.isNaN(Date.parse(value))) out[field] = new Date(value).toISOString();
