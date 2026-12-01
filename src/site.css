@@ -6,7 +6,9 @@
 /* motion: content is hidden only while the reveal manager is about to animate it, and only when motion is on */
 html.js[data-motion="on"] [data-reveal]:not([data-revealed]) { opacity: 0; animation: reveal-failsafe 0.01s 3.5s forwards; }
 @keyframes reveal-failsafe { to { opacity: 1; } }
-.clip-line { display: block; overflow: hidden; }
+/* headline words rise out of a clipping box (SplitText); room below the baseline keeps g, y and p whole,
+   and the matching negative margin leaves the line height unchanged */
+:is(h1, h2, p) span:has(> [data-word]) { padding-bottom: 0.2em; margin-bottom: -0.2em; }
 
 /* film grain (Appearance > Grain) */
 html[data-grain="on"] body::after {

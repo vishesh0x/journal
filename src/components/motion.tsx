@@ -19,8 +19,9 @@ export function SplitText({ text, as = "h1", className, delay = 0 }: { text: str
     const el = ref.current;
     if (!on || !el) return;
     const split = splitText(el, { words: { wrap: "clip" } });
-    utils.set(split.words, { translateY: "112%" });
-    const anim = animate(split.words, { translateY: ["112%", "0%"], duration: 1100, ease: "outExpo", delay: stagger(70, { start: delay }) });
+    // 135%: far enough to stay hidden below the extra room the clip box has for descenders (site.css)
+    utils.set(split.words, { translateY: "135%" });
+    const anim = animate(split.words, { translateY: ["135%", "0%"], duration: 1100, ease: "outExpo", delay: stagger(70, { start: delay }) });
     return () => {
       anim.revert();
       split.revert();
