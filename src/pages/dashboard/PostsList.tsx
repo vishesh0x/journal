@@ -12,6 +12,7 @@ type AdminPost = {
   title: string;
   slug: string;
   status: string;
+  published_at: string | null;
   updated_at: string;
   view_count: number;
 };
@@ -81,7 +82,11 @@ export default function PostsList() {
                     {post.title}
                   </button>
                   <p className="small mt-1">
-                    /{post.slug}, updated {new Date(post.updated_at).toLocaleDateString()}
+                    {/* the date the list is sorted by: publish date, or last edit for an undated draft */}
+                    /{post.slug},{" "}
+                    {post.published_at
+                      ? `${new Date(post.published_at) > new Date() ? "scheduled" : "published"} ${new Date(post.published_at).toLocaleDateString()}`
+                      : `updated ${new Date(post.updated_at).toLocaleDateString()}`}
                   </p>
                 </div>
                 <StatusChip on={post.status === "published"}>{post.status}</StatusChip>

@@ -67,7 +67,7 @@ app.get("/", cacheControl(60), async (c) => {
 
   const { results: rows } = await c.env.DB.prepare(
     `SELECT ${SUMMARY_COLUMNS} FROM posts WHERE status = 'published' AND published_at <= ? ${filterSql}
-     ORDER BY ${tagSlug ? "" : "featured DESC, "}published_at DESC LIMIT ? OFFSET ?`,
+     ORDER BY featured DESC, published_at DESC LIMIT ? OFFSET ?`,
   )
     .bind(now, ...filterArgs, perPage, offset)
     .all<any>();
@@ -145,8 +145,9 @@ app.get("/by-slug/:slug", cacheControl(60), async (c) => {
 
 app.get("/admin", requireAdmin, async (c) => {
   const { results } = await c.env.DB.prepare(
-    // ISO with Z: the stored "YYYY-MM-DD HH:MM:SS" is UTC but browsers read it as local time
-    "SELECT id,title,slug,status,published_at,strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) AS updated_at,reading_minutes,featured,cover_url,view_count FROM posts ORDER BY updated_at DESC",
+    // Same order as the site: featured first, then newest by publish date (drafts by when they were started).
+    // updated_at as ISO with Z: the stored "YYYY-MM-DD HH:MM:SS" is UTC but browsers read it as local time.
+    "SELECT id,title,slug,status,published_at,strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) AS updated_at,reading_minutes,featured,cover_url,view_count FROM posts ORDER BY featured DESC, COALESCE(published_at, strftime('%Y-%m-%dT%H:%M:%fZ', created_at)) DESC",
   ).all();
   return c.json(results);
 });
