@@ -1,6 +1,5 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { SiteShell } from "@/components/site-shell";
 import { MarkdownContent } from "@/components/markdown-content";
 import { PageSkeleton } from "@/components/skeletons";
 import { useDocumentMeta } from "@/lib/head";
@@ -14,7 +13,7 @@ function StaticPageBody({ page }: { page: StaticPageFull }) {
   });
 
   return (
-    <SiteShell>
+    <>
       <article className="container">
         <header className="row-2 hero-row" style={{ paddingBottom: "var(--space-xl)" }}>
           <h1 className="display">{page.title}</h1>
@@ -30,7 +29,7 @@ function StaticPageBody({ page }: { page: StaticPageFull }) {
           </div>
         </div>
       </article>
-    </SiteShell>
+    </>
   );
 }
 
@@ -43,15 +42,15 @@ function StaticPageBySlug({ slug }: { slug: string }) {
 
   if (isLoading) {
     return (
-      <SiteShell>
+      <>
         <PageSkeleton />
-      </SiteShell>
+      </>
     );
   }
 
   if (error || !data) {
     return (
-      <SiteShell>
+      <>
         <div className="container">
           <div className="tile tone-a flex max-w-2xl flex-col gap-5">
             <h1 className="h-section">This page doesn’t exist</h1>
@@ -60,7 +59,7 @@ function StaticPageBySlug({ slug }: { slug: string }) {
             </Link>
           </div>
         </div>
-      </SiteShell>
+      </>
     );
   }
 

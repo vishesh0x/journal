@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { animate } from "animejs";
@@ -39,10 +39,6 @@ function SocialGlyph({ name, size = 18 }: { name: string; size?: number }) {
   return <BrandIcon name={name} size={size} />;
 }
 
-/** Kept so older pages that still wrap themselves in <SiteShell> keep working: the real shell is the layout route. */
-export function SiteShell({ children }: { children: ReactNode }) {
-  return <>{children}</>;
-}
 
 export default function SiteLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
