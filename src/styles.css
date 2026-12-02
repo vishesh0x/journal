@@ -3,7 +3,6 @@
  * built: the project · redesign: polish · v2.0.0 */
 @import "tailwindcss" source(none);
 @source "../src";
-@import "tw-animate-css";
 @import "./tokens.css";
 @import "./base.css" layer(base);
 @import "./site.css";
