@@ -8,7 +8,7 @@ import { useAppearance } from "@/lib/appearance";
 import { BrandIcon } from "@/lib/icons";
 import { decodeEmail } from "@/lib/obfuscate";
 import { useDocumentMeta } from "@/lib/head";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 import { SOCIAL_PLATFORMS } from "@/lib/api";
 
 export default function About() {

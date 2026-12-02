@@ -11,7 +11,7 @@ import { api, SOCIAL_PLATFORMS, type StaticPageSummary, type Tag } from "@/lib/a
 import { useAppearance } from "@/lib/appearance";
 import { BrandIcon, TopicIcon } from "@/lib/icons";
 import { decodeEmail } from "@/lib/obfuscate";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 import { BrandMark, brandFaviconHref } from "./brand-mark";
 import { PageSkeleton } from "./skeletons";
 import { ThemeToggle } from "./theme-toggle";

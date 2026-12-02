@@ -7,7 +7,7 @@ import { DropArea, useMediaList, useUploadMedia } from "@/components/media-picke
 import { api } from "@/lib/api";
 import { formatBytes, type MediaItem } from "@/lib/media";
 import { useResizing } from "@/lib/use-resizing";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 
 export default function Media() {
   const queryClient = useQueryClient();

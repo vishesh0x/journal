@@ -9,6 +9,7 @@ import rehypeSlug from "rehype-slug";
 import rehypeHighlight from "rehype-highlight";
 import rehypeStringify from "rehype-stringify";
 import type { Element, Root } from "hast";
+import { optimizedImageUrl } from "../../shared/image";
 import type { Options as SanitizeSchema } from "rehype-sanitize";
 
 // Small hand-rolled rehype plugin: marks every <img> for lazy loading and
@@ -236,7 +237,7 @@ const sanitizeSchema: SanitizeSchema = {
 };
 
 const WIDTHS = [480, 768, 1200, 1600];
-const resized = (url: string, w: number) => `/cdn-cgi/image/width=${w},quality=60,format=auto${url}`;
+const resized = (url: string, w: number) => optimizedImageUrl(url, { width: w }, true)!;
 
 // With Cloudflare Image Resizing on, our own uploads get a srcset so phones don't download full-size originals.
 function rehypeResizedImages() {

@@ -11,7 +11,7 @@ import { SplitText } from "@/components/motion";
 import { useAppearance } from "@/lib/appearance";
 import { TopicIcon } from "@/lib/icons";
 import { useDocumentMeta } from "@/lib/head";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 import { api, type PostSummary, type Tag } from "@/lib/api";
 
 function Pager({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (p: number) => void }) {

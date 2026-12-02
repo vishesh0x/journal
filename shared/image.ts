@@ -39,7 +39,7 @@ export function optimizedImageUrl(
 
 export const COVER_WIDTHS = [320, 400, 480, 560, 640, 720, 800, 960, 1120, 1280, 1600];
 
-/** A responsive srcset for resized images; undefined when the image can't be resized. Keep in sync with worker/lib/image.ts. */
+/** A responsive srcset for resized images; undefined when the image can't be resized. Also used by the worker's preload hint. */
 export function imageSrcSet(url: string | null | undefined, enabled?: boolean | number): string | undefined {
   if (!url || !enabled || !url.startsWith("/") || /\.svg($|\?)/i.test(url)) return undefined;
   return COVER_WIDTHS.map((w) => `${optimizedImageUrl(url, { width: w }, true)} ${w}w`).join(", ");

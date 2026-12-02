@@ -11,7 +11,7 @@ import { Field, Icon, Section, StatusChip, TextArea, Toggle } from "@/components
 import { MarkdownContent } from "@/components/markdown-content";
 import { UploadField } from "@/components/upload-field";
 import { MediaPicker } from "@/components/media-picker";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 import { api, type Tag } from "@/lib/api";
 import { codeBlock, handleMarkdownKeys, insertBlock, link, prefixLines, wrap } from "@/lib/md-editor";
 import { useDebouncedValue } from "@/lib/use-debounced-value";

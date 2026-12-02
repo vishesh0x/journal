@@ -14,7 +14,7 @@ import { TopicIcon } from "@/lib/icons";
 import { extractToc, type TocItem } from "@/lib/markdown";
 import { useResizing } from "@/lib/use-resizing";
 import { useDocumentMeta } from "@/lib/head";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 import { api, type PostFull, type PostSummary } from "@/lib/api";
 
 /** Highlights the heading you are reading in the contents list. */

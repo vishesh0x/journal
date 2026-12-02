@@ -1,4 +1,4 @@
-import { COVER_WIDTHS, imageSrcSet, optimizedImageUrl } from "@/lib/image";
+import { COVER_WIDTHS, imageSrcSet, optimizedImageUrl } from "@shared/image";
 import { useAppearance } from "@/lib/appearance";
 import { CoverArt } from "./cover-art";
 

@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { ImagePlus, Images, Loader, Upload, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useResizing } from "@/lib/use-resizing";
-import { optimizedImageUrl } from "@/lib/image";
+import { optimizedImageUrl } from "@shared/image";
 import { formatBytes, type MediaItem, type MediaList } from "@/lib/media";
 
 const PAGE = 48;
