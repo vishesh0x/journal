@@ -377,7 +377,7 @@ a.chip:hover, button.chip:hover { border-color: var(--color-accent); color: var(
 .dash-main .meta, .tile .meta { color: inherit; }
 
 /* SVG images keep their whole artwork; photos fill the frame */
-img[src$=".svg"] { object-fit: contain !important; background: var(--color-paper-3); }
+img[src$=".svg"] { object-fit: contain !important; }
 [data-surface="app"] :is(.editor-title, .editor-sub, .editor-area) { background: transparent; border: 0; border-radius: 0; }
 .single-col { max-width: 68ch; margin-inline: auto; }
 .mermaid-figure .edgeLabel, .mermaid-figure .edgeLabel p, .mermaid-figure .edgeLabel span, .mermaid-figure .labelBkg { color: var(--color-ink) !important; background-color: var(--color-paper-2) !important; }
