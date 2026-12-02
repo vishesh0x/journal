@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "./theme-toggle";
-import { ExternalLink, FileText, Images, LogOut, Newspaper, Palette, PenLine, Settings as Cog, Tag, Users, type LucideIcon } from "lucide-react";
+import { ExternalLink, FileText, Images, LogOut, Palette, PenLine, Settings as Cog, Tag, Users, type LucideIcon } from "lucide-react";
 import { useAppearance } from "@/lib/appearance";
 import { BrandMark } from "@/components/brand-mark";
 

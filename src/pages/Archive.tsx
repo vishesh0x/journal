@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Library } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { ErrorState } from "@/components/error-state";
 import { SplitText } from "@/components/motion";
 import { TopicIcon } from "@/lib/icons";

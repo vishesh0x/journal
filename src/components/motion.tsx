@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { animate, createAnimatable, onScroll, stagger, utils } from "animejs";
 import { ArrowUp } from "lucide-react";
 import { useAppearance } from "@/lib/appearance";

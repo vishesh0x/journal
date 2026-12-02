@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Check, Image as ImageIcon, Loader, Mail, Save, Search, UserRound } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
-import { Field, Icon, PageHead, Section, Select, TextArea, Toggle } from "@/components/dash";
+import { Field, Icon, PageHead, Section, TextArea, Toggle } from "@/components/dash";
 import { UploadField } from "@/components/upload-field";
 import { BackupSection } from "@/components/backup-section";
 import { api, SOCIAL_PLATFORMS, type SiteSettings } from "@/lib/api";

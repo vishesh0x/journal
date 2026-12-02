@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Mail } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
 import { ErrorState } from "@/components/error-state";
