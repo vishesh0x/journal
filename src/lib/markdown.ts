@@ -12,36 +12,37 @@ import type { Element, Root } from "hast";
 import { optimizedImageUrl } from "../../shared/image";
 import type { Options as SanitizeSchema } from "rehype-sanitize";
 
-// Small hand-rolled rehype plugin: marks every <img> for lazy loading and
-// async decoding. Runs after rehype-sanitize (whose default allowlist
-// doesn't include these attributes) so they aren't stripped back out.
-function rehypeLazyImages() {
-  function visit(node: Element | Root) {
-    if ("tagName" in node && node.tagName === "img") {
-      node.properties = { ...node.properties, loading: "lazy", decoding: "async" };
-    }
-    // The page title is the page's only h1; a "# Heading" in the body becomes an h2 (styled, and in the contents).
-    if ("tagName" in node && node.tagName === "h1") node.tagName = "h2";
-    // Task-list boxes are read-only; a label tells screen readers what each one means.
-    if ("tagName" in node && node.tagName === "input" && node.properties?.type === "checkbox") {
-      node.properties = { ...node.properties, ariaLabel: node.properties.checked ? "Done" : "Not done" };
-    }
+/** Calls `fn` on every element, parent before children (so `fn` may rewrite an element's children). */
+function eachElement(tree: Root, fn: (el: Element) => void) {
+  const walk = (node: Element | Root) => {
     for (const child of node.children ?? []) {
-      if (child.type === "element") visit(child as Element);
+      if (child.type !== "element") continue;
+      fn(child as Element);
+      walk(child as Element);
     }
-  }
-  return (tree: Root) => {
-    visit(tree);
   };
+  walk(tree);
+}
+
+// Runs after rehype-sanitize (whose default allowlist doesn't include these attributes) so they aren't stripped back out.
+function rehypeLazyImages() {
+  return (tree: Root) =>
+    eachElement(tree, (node) => {
+      if (node.tagName === "img") node.properties = { ...node.properties, loading: "lazy", decoding: "async" };
+      // The page title is the page's only h1; a "# Heading" in the body becomes an h2 (styled, and in the contents).
+      if (node.tagName === "h1") node.tagName = "h2";
+      // Task-list boxes are read-only; a label tells screen readers what each one means.
+      if (node.tagName === "input" && node.properties?.type === "checkbox") {
+        node.properties = { ...node.properties, ariaLabel: node.properties.checked ? "Done" : "Not done" };
+      }
+    });
 }
 
 // GitHub-style callouts: "> [!info] Title" on the first line becomes a labelled box instead of a pull quote
 // showing the raw marker. Types are free-form words; warning and caution get the alert colour in CSS.
 function rehypeCallouts() {
-  function visit(node: Element | Root) {
-    for (const child of node.children ?? []) {
-      if (child.type !== "element") continue;
-      const el = child as Element;
+  return (tree: Root) =>
+    eachElement(tree, (el) => {
       if (el.tagName === "blockquote") {
         const first = el.children.find((c): c is Element => c.type === "element");
         const text = first?.tagName === "p" ? first.children[0] : undefined;
@@ -66,22 +67,16 @@ function rehypeCallouts() {
           el.children.splice(el.children.indexOf(first), first.children.length ? 0 : 1, title);
         }
       }
-      visit(el);
-    }
-  }
-  return (tree: Root) => visit(tree);
+    });
 }
 
 // Footnote ids are prefixed by remark-rehype and again by rehype-sanitize, while their links carry only one
 // prefix, so footnote links pointed nowhere. This puts the ids back to the single prefix the links use.
 function rehypeFootnoteIds() {
-  function visit(node: Element | Root) {
-    if ("tagName" in node && typeof node.properties?.id === "string") {
-      node.properties.id = node.properties.id.replace(/^(user-content-)+/, "user-content-");
-    }
-    for (const child of node.children ?? []) if (child.type === "element") visit(child as Element);
-  }
-  return (tree: Root) => visit(tree);
+  return (tree: Root) =>
+    eachElement(tree, (node) => {
+      if (typeof node.properties?.id === "string") node.properties.id = node.properties.id.replace(/^(user-content-)+/, "user-content-");
+    });
 }
 
 
@@ -123,15 +118,13 @@ export function filterStyle(style: string): string {
 }
 
 function rehypeSafeStyle() {
-  function visit(node: Element | Root) {
-    if ("tagName" in node && node.properties && "style" in node.properties) {
+  return (tree: Root) =>
+    eachElement(tree, (node) => {
+      if (!node.properties || !("style" in node.properties)) return;
       const clean = filterStyle(String(node.properties.style ?? ""));
       if (clean) node.properties.style = clean;
       else delete node.properties.style;
-    }
-    for (const child of node.children ?? []) if (child.type === "element") visit(child as Element);
-  }
-  return (tree: Root) => visit(tree);
+    });
 }
 
 const BLOCK_TAG = /<\/?(div|section|figure|details|aside|table|ul|ol|blockquote)\b[^>]*>/gi;
@@ -241,21 +234,17 @@ const resized = (url: string, w: number) => optimizedImageUrl(url, { width: w },
 
 // With Cloudflare Image Resizing on, our own uploads get a srcset so phones don't download full-size originals.
 function rehypeResizedImages() {
-  function visit(node: Element | Root) {
-    if ("tagName" in node && node.tagName === "img") {
-      const src = String(node.properties?.src ?? "");
-      if (src.startsWith("/api/media/") && !/\.svg($|\?)/i.test(src)) {
-        node.properties = {
-          ...node.properties,
-          src: resized(src, 1200),
-          srcSet: WIDTHS.map((w) => `${resized(src, w)} ${w}w`).join(", "),
-          sizes: "(min-width: 64rem) 720px, calc(100vw - 3rem)",
-        };
-      }
-    }
-    for (const child of node.children ?? []) if (child.type === "element") visit(child as Element);
-  }
-  return (tree: Root) => visit(tree);
+  return (tree: Root) =>
+    eachElement(tree, (node) => {
+      const src = node.tagName === "img" ? String(node.properties?.src ?? "") : "";
+      if (!src.startsWith("/api/media/") || /\.svg($|\?)/i.test(src)) return;
+      node.properties = {
+        ...node.properties,
+        src: resized(src, 1200),
+        srcSet: WIDTHS.map((w) => `${resized(src, w)} ${w}w`).join(", "),
+        sizes: "(min-width: 64rem) 720px, calc(100vw - 3rem)",
+      };
+    });
 }
 
 const build = (resizing: boolean) =>
@@ -292,16 +281,11 @@ function textOf(node: Element | Root): string {
 
 function tocOf(tree: Root): TocItem[] {
   const items: TocItem[] = [];
-  const visit = (node: Element | Root) => {
-    for (const child of node.children ?? []) {
-      if (child.type !== "element") continue;
-      const el = child as Element;
-      if ((el.tagName === "h2" || el.tagName === "h3") && typeof el.properties?.id === "string") {
-        items.push({ id: el.properties.id, text: textOf(el).trim(), depth: el.tagName === "h2" ? 2 : 3 });
-      } else visit(el);
+  eachElement(tree, (el) => {
+    if ((el.tagName === "h2" || el.tagName === "h3") && typeof el.properties?.id === "string") {
+      items.push({ id: el.properties.id, text: textOf(el).trim(), depth: el.tagName === "h2" ? 2 : 3 });
     }
-  };
-  visit(tree);
+  });
   return items;
 }
 
