@@ -2,6 +2,7 @@ import { createMiddleware } from "hono/factory";
 import { getCookie } from "hono/cookie";
 import { verify } from "hono/jwt";
 import type { AppEnv } from "../types";
+import { SESSION_ALG, sessionSecret } from "../lib/session-key";
 
 // "__Host-" pins the cookie to this exact host over HTTPS with path "/" (no Domain attribute).
 export const SESSION_COOKIE = "__Host-journal_session";
@@ -12,7 +13,7 @@ export const attachSession = createMiddleware<AppEnv>(async (c, next) => {
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
     try {
-      const payload = await verify(token, c.env.SESSION_SECRET, "HS256");
+      const payload = await verify(token, sessionSecret(c.env.SESSION_SECRET), SESSION_ALG);
       if (typeof payload.sub === "string" && typeof payload.ep === "number") {
         // The token only proves it was issued by us. The database decides whether it is still good:
         // the user must exist and the token's epoch must match, so sign-out revokes it everywhere.

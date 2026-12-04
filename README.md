@@ -39,7 +39,7 @@ There is one owner, one dashboard and no server to look after.
 | API | Hono on a single Cloudflare Worker |
 | Data | Cloudflare D1 (SQLite) |
 | Media | Cloudflare R2 |
-| Auth | PBKDF2 password hash, signed JWT in an HttpOnly cookie |
+| Auth | PBKDF2-SHA512 password hash, HMAC-SHA512 (HS512) JWT in an HttpOnly cookie |
 | Markdown | unified, remark and rehype, sanitised before display |
 | Diagrams and icons | Mermaid, lucide-react |
 | Zip | fflate, in the browser |
@@ -53,7 +53,7 @@ You need Node 20 or newer. A Cloudflare account is only needed when you deploy.
 npm install
 
 # 1. a secret for signing sessions, local only (this file is git-ignored)
-echo 'SESSION_SECRET=use-any-long-random-string' > .dev.vars
+echo "SESSION_SECRET=$(openssl rand -base64 48)" > .dev.vars
 
 # 2. create the local database tables
 npm run db:migrate:local
@@ -92,7 +92,7 @@ Open http://localhost:5173/auth and create the owner account. That form only wor
 3. **Set the secrets**
 
    ```bash
-   npx wrangler secret put SESSION_SECRET     # required: any long random string
+   openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET   # required: at least 32 random bytes
    npx wrangler secret put SETUP_TOKEN        # recommended, see step 5
    ```
 
@@ -125,7 +125,7 @@ Pull the new code, run `npm install`, run `npm run db:migrate:remote` if `migrat
 
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `SESSION_SECRET` | Yes | Signs login cookies. Changing it signs everyone out |
+| `SESSION_SECRET` | Yes | Signs login cookies. At least 32 bytes (256 bits) of random data, or sign-in refuses to work. Changing it signs everyone out |
 | `SETUP_TOKEN` | No | When set, creating the first account requires this code |
 
 **Settings page (stored in the database)**
@@ -159,7 +159,23 @@ Settings, last section.
 - **Uploads:** checked by content, not by declared type. SVG files must pass an allowlist (no scripts, event handlers, external references, DOCTYPE or entities), are shown only through `<img>`, and are served with a sandboxing policy.
 - **Backups:** need your password, and every restored row is rebuilt from known columns and re-validated.
 - **Markdown:** sanitised before it is shown. Mermaid runs in its strict mode.
-- **Password hashing:** PBKDF2-SHA256, capped at 100,000 iterations by the Workers runtime.
+- **Password hashing:** PBKDF2-SHA512 with a 256-bit salt and 512-bit key, at 100,000 iterations (the Workers runtime cap). Older PBKDF2-SHA256 hashes still work and are upgraded on the next sign-in.
+- **Post-quantum posture:** see below.
+
+### Post-quantum cryptography
+
+Quantum computers break public-key cryptography (RSA, elliptic curves) through Shor's algorithm. Symmetric primitives such as hashes and HMAC are only weakened by Grover's algorithm, which halves their effective strength, so the fix is larger parameters rather than new algorithms. The journal follows NSA's CNSA 2.0 guidance for symmetric crypto:
+
+| Use | Algorithm | Why it is quantum-safe |
+| --- | --- | --- |
+| Session cookies | HMAC-SHA-512 (JWT `HS512`), key ≥ 256 bits | No public-key step; a 256-bit key keeps 128-bit security against Grover |
+| Passwords | PBKDF2-HMAC-SHA-512, 256-bit salt | Same family; strength is bounded by the password itself |
+| Secret comparison | SHA-512 digests compared in constant time | Not a security primitive, kept consistent |
+| Visitor ↔ site TLS | Cloudflare edge, hybrid X25519 + ML-KEM-768 (FIPS 203) | Cloudflare negotiates this by default with browsers that support it |
+
+The app itself has no public-key cryptography, so there is nowhere ML-KEM (FIPS 203) or ML-DSA (FIPS 204) would add protection: the Worker both signs and checks its own session tokens, which is exactly what a symmetric MAC is for. An ML-DSA signature would add 2.4 to 3.3 KB to every cookie for no gain.
+
+Upgrading an existing site: set a `SESSION_SECRET` of at least 32 random bytes if yours is shorter, then deploy. Everyone is signed out once (old `HS256` cookies are refused); the owner's password hash upgrades itself at the next sign-in.
 - **Dependencies:** `npm audit` was clean at the last check, and nothing deprecated is installed.
 
 ## Performance notes

@@ -2,7 +2,8 @@ import { Hono, type Context } from "hono";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { sign } from "hono/jwt";
 import type { AppEnv } from "../types";
-import { hashPassword, verifyPassword } from "../lib/password";
+import { DUMMY_HASH, hashPassword, needsRehash, verifyPassword } from "../lib/password";
+import { SESSION_ALG, sessionSecret } from "../lib/session-key";
 import { newId } from "../lib/content";
 import { SESSION_COOKIE, requireAuth } from "../middleware/auth";
 import { EMAIL_RE, HttpError, readJson, safeEqual } from "../lib/validate";
@@ -14,7 +15,7 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 async function setSessionCookie(c: Context<AppEnv>, userId: string, isAdmin: boolean, epoch: number) {
   const iat = Math.floor(Date.now() / 1000);
-  const token = await sign({ sub: userId, isAdmin, ep: epoch, iat, exp: iat + SESSION_TTL_SECONDS }, c.env.SESSION_SECRET, "HS256");
+  const token = await sign({ sub: userId, isAdmin, ep: epoch, iat, exp: iat + SESSION_TTL_SECONDS }, sessionSecret(c.env.SESSION_SECRET), SESSION_ALG);
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
     secure: true,
@@ -28,8 +29,6 @@ async function setSessionCookie(c: Context<AppEnv>, userId: string, isAdmin: boo
 // route refuses further sign-ups (mirrors the original "claimOwnership":
 // first person to sign in becomes admin, everyone else gets nothing).
 // If you want a real multi-user model, replace this with an invite flow.
-// A hash that never matches, verified when the email is unknown so both outcomes cost the same time.
-const DUMMY_HASH = "pbkdf2:100000:00000000000000000000000000000000:0000000000000000000000000000000000000000000000000000000000000000";
 
 app.post("/register", async (c) => {
   // Counted before the setup code is checked, so wrong codes can't be guessed at full speed.
@@ -88,6 +87,10 @@ app.post("/login", async (c) => {
   const ok = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
   if (!row || !ok) return c.json({ error: "Invalid email or password." }, 401);
   await Promise.all([clear(c.env.DB, pairKey), clear(c.env.DB, emailKey)]);
+  // Hashes from before the SHA-512 upgrade are replaced now that we briefly hold the plain password.
+  if (needsRehash(row.password_hash)) {
+    await c.env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), row.id).run();
+  }
   await setSessionCookie(c, row.id, Boolean(row.is_admin), row.session_epoch);
   return c.json({ ok: true, isAdmin: Boolean(row.is_admin) });
 });

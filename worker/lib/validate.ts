@@ -81,8 +81,8 @@ export async function readJson<T>(c: { req: { json: <U>() => Promise<U> } }): Pr
 export async function safeEqual(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
   const [da, db] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(a)),
-    crypto.subtle.digest("SHA-256", enc.encode(b)),
+    crypto.subtle.digest("SHA-512", enc.encode(a)),
+    crypto.subtle.digest("SHA-512", enc.encode(b)),
   ]);
   const x = new Uint8Array(da);
   const y = new Uint8Array(db);
