@@ -44,5 +44,28 @@
     // that isn't really connected to the bucket, will break every
     // uploaded image, since the app will point at that domain as-is.
     "PUBLIC_MEDIA_BASE_URL": ""
+  },
+
+  // Used by `wrangler preview`, which Cloudflare's Git builds run for branches other than main.
+  // Bindings and vars are not inherited from the top level, so they are repeated here.
+  // NOTE: previews share the production database and media bucket. To keep branch builds away from
+  // real data, create a separate D1 database and R2 bucket and put their IDs/names here instead.
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "journal_db",
+        "database_id": "6dd6266e-8e76-4de9-9b0c-f7412bc58e68"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "journal-media"
+      }
+    ],
+    "vars": {
+      "PUBLIC_MEDIA_BASE_URL": ""
+    }
   }
 }
