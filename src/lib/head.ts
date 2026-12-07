@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useAppearance } from "./appearance";
 
 function setMetaTag(name: string, content: string, attr: "name" | "property" = "name") {
   if (!content) return;
@@ -49,9 +50,14 @@ export function useDocumentMeta(meta: {
   image?: string | null;
   noindex?: boolean | number | null;
   canonicalUrl?: string | null;
+  /** Use the title exactly as given (the home page), without " · <site name>". */
+  bare?: boolean;
 }) {
+  const siteName = useAppearance().settings?.site_name;
+  // Same format as the worker writes into the HTML (worker/index.ts): "<title> · <site name>".
+  const title = meta.title && siteName && !meta.bare ? `${meta.title} · ${siteName}` : meta.title;
   useEffect(() => {
-    if (meta.title) document.title = meta.title;
+    if (title) document.title = title;
 
     // Tags a page leaves out are removed, so the previous page's description or image never lingers.
     if (meta.description) {
@@ -61,7 +67,7 @@ export function useDocumentMeta(meta: {
       removeMetaTag("description");
       removeMetaTag("og:description", "property");
     }
-    if (meta.title) setMetaTag("og:title", meta.title, "property");
+    if (title) setMetaTag("og:title", title, "property");
     else removeMetaTag("og:title", "property");
     if (meta.image) setMetaTag("og:image", meta.image, "property");
     else removeMetaTag("og:image", "property");
@@ -80,5 +86,5 @@ export function useDocumentMeta(meta: {
     } else {
       removeLinkTag("canonical");
     }
-  }, [meta.title, meta.description, meta.image, meta.noindex, meta.canonicalUrl]);
+  }, [title, meta.description, meta.image, meta.noindex, meta.canonicalUrl]);
 }

@@ -13,7 +13,7 @@ import { SOCIAL_PLATFORMS } from "@/lib/api";
 export default function About() {
   const { settings } = useAppearance();
   useDocumentMeta({
-    title: settings ? `About, ${settings.site_name}` : undefined,
+    title: settings ? "About" : undefined,
     description: settings?.author_bio || settings?.description,
     image: settings?.author_avatar_url || settings?.default_og_image,
   });

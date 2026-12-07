@@ -56,6 +56,7 @@ export default function Home() {
     title: settings?.default_meta_title || settings?.site_name,
     description: settings?.default_meta_description || settings?.description,
     image: settings?.default_og_image,
+    bare: true,
   });
 
   if (postsQuery.isError || settingsFailed) {
