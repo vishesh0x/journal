@@ -97,7 +97,7 @@ app.get("/:key", async (c) => {
   headers.set("cache-control", "public, max-age=31536000, immutable");
   headers.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
   headers.set("x-content-type-options", "nosniff");
-  headers.set("cross-origin-resource-policy", "same-origin");
+  headers.set("cross-origin-resource-policy", "cross-origin");
   return new Response(object.body, { headers });
 });
 
