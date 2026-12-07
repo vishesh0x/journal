@@ -7,7 +7,14 @@ import { cacheControl } from "../middleware/cache";
 const app = new Hono<AppEnv>();
 
 app.get("/", cacheControl(120), async (c) => {
-  const { results } = await c.env.DB.prepare("SELECT id,name,slug,description,icon FROM tags ORDER BY name").all();
+  // Public list: only topics with at least one post visible on the site (drafts and scheduled posts do not count).
+  const { results } = await c.env.DB.prepare(
+    `SELECT id,name,slug,description,icon FROM tags t
+     WHERE EXISTS (
+       SELECT 1 FROM post_tags pt JOIN posts p ON p.id = pt.post_id
+       WHERE pt.tag_id = t.id AND p.status = 'published' AND p.published_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     ) ORDER BY name`,
+  ).all();
   return c.json(results);
 });
 

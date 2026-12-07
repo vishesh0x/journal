@@ -52,6 +52,16 @@ app.get("/", cacheControl(60), async (c) => {
     tagRow = await c.env.DB.prepare("SELECT id, name, slug, description, icon FROM tags WHERE slug = ?")
       .bind(tagSlug)
       .first();
+    if (tagRow) {
+      // A topic that only exists on drafts or scheduled posts is not public yet.
+      const visible = await c.env.DB.prepare(
+        `SELECT 1 AS ok FROM post_tags pt JOIN posts p ON p.id = pt.post_id
+         WHERE pt.tag_id = ? AND p.status = 'published' AND p.published_at <= ? LIMIT 1`,
+      )
+        .bind(tagRow.id, now)
+        .first();
+      if (!visible) tagRow = null;
+    }
     if (!tagRow) return c.json({ posts: [], total: 0, page, perPage, tag: null });
   }
 
