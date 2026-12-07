@@ -20,8 +20,6 @@ import feedRoutes from "./routes/feed";
 
 const app = new Hono<AppEnv>();
 
-app.use("*", attachSession);
-
 // Forces every query in this request to read from D1's primary instance
 // instead of a possibly-lagging read replica. Without this, editing/
 // publishing content and then immediately loading a page that reads it
@@ -31,12 +29,20 @@ app.use("*", attachSession);
 // saved again" or "until I unpublished and republished". A blog's D1
 // traffic is low enough that always hitting the primary has no
 // meaningful cost.
+//
+// The session goes on a per-request copy of env. Writing it into the shared
+// env object would keep one session (and its bookmark) alive across every
+// later request in this isolate. It also runs before attachSession, so the
+// sign-out check (session_epoch) reads from the primary too.
 app.use("*", async (c, next) => {
-  if (typeof c.env.DB.withSession === "function") {
-    c.env.DB = c.env.DB.withSession("first-primary") as unknown as D1Database;
+  const db = c.env.DB;
+  if (typeof db.withSession === "function") {
+    c.env = { ...c.env, DB: db.withSession("first-primary") as unknown as D1Database };
   }
   await next();
 });
+
+app.use("*", attachSession);
 
 app.use("*", securityHeaders);
 app.use("/api/*", sameOriginWrites);
