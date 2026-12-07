@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { ErrorState } from "@/components/error-state";
 import { Field, Icon, Section, StatusChip, TextArea, Toggle } from "@/components/dash";
 import { MarkdownContent } from "@/components/markdown-content";
 import { UploadField } from "@/components/upload-field";
@@ -195,6 +196,12 @@ export default function PostEditor() {
     };
   }, [dirty]);
 
+  if (!form && query.isError)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => query.refetch()} />
+      </DashboardShell>
+    );
   if (!form)
     return (
       <DashboardShell>

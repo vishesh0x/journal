@@ -41,7 +41,7 @@ function Pager({ page, totalPages, onPage }: { page: number; totalPages: number;
 
 export default function Home() {
   const [page, setPage] = useState(1);
-  const { settings, appearance } = useAppearance();
+  const { settings, settingsFailed, refetchSettings, appearance } = useAppearance();
 
   const postsQuery = useQuery({
     queryKey: ["posts", page, settings?.posts_per_page],
@@ -58,7 +58,16 @@ export default function Home() {
     image: settings?.default_og_image,
   });
 
-  if (postsQuery.isError) return <ErrorState onRetry={() => postsQuery.refetch()} />;
+  if (postsQuery.isError || settingsFailed) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          if (postsQuery.isError) void postsQuery.refetch();
+          if (settingsFailed) refetchSettings();
+        }}
+      />
+    );
+  }
 
   if (!data || !settings) {
     return (

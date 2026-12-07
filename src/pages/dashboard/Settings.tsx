@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Check, Image as ImageIcon, Loader, Mail, Save, Search, UserRound } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { ErrorState } from "@/components/error-state";
 import { Field, Icon, PageHead, Section, TextArea, Toggle } from "@/components/dash";
 import { UploadField } from "@/components/upload-field";
 import { BackupSection } from "@/components/backup-section";
@@ -35,6 +36,12 @@ export default function Settings() {
     onError: (err) => setError(err instanceof Error ? err.message : "Could not save."),
   });
 
+  if (!form && settings.isError)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => settings.refetch()} />
+      </DashboardShell>
+    );
   if (!form)
     return (
       <DashboardShell>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, Eye, LayoutGrid, Loader, Moon, Palette, RotateCcw, Save, Sun, Type, Zap, type LucideIcon } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { ErrorState } from "@/components/error-state";
 import { PageHead, Select } from "@/components/dash";
 import { CoverArt } from "@/components/cover-art";
 import { api, type SiteSettings } from "@/lib/api";
@@ -147,6 +148,14 @@ export default function AppearancePage() {
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Could not save."),
   });
+
+  if (!draft && settings.isError) {
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => settings.refetch()} />
+      </DashboardShell>
+    );
+  }
 
   if (!draft || !settings.data) {
     return (

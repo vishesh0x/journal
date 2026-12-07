@@ -75,6 +75,9 @@ export function previewAppearance(a: Appearance) {
 
 type Ctx = {
   settings: SiteSettings | undefined;
+  /** The public settings could not be loaded (and none are cached). */
+  settingsFailed: boolean;
+  refetchSettings: () => void;
   appearance: Appearance;
   dark: boolean;
   toggleTheme: () => void;
@@ -96,7 +99,7 @@ const THEME_KEY = "journal-theme";
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const { data: settings } = useQuery({
+  const { data: settings, isError: settingsError, refetch: refetchSettings } = useQuery({
     queryKey: ["settings", "public"],
     queryFn: () => api.get<SiteSettings>("/settings"),
   });
@@ -168,6 +171,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     [motionMaster, appearance],
   );
 
-  const value = useMemo<Ctx>(() => ({ settings, appearance, dark, toggleTheme, motion, reapply: apply }), [settings, appearance, dark, toggleTheme, motion, apply]);
+  const value = useMemo<Ctx>(() => ({ settings, settingsFailed: settingsError && !settings, refetchSettings: () => void refetchSettings(), appearance, dark, toggleTheme, motion, reapply: apply }), [settings, settingsError, refetchSettings, appearance, dark, toggleTheme, motion, apply]);
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
 }
