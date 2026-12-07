@@ -19,7 +19,7 @@ export default function Unsubscribe() {
   }, [token]);
 
   return (
-    <main className="container flex min-h-screen items-center">
+    <div className="container flex min-h-screen items-center">
       <div className="tile tone-c flex max-w-xl flex-col gap-5">
         <h1 className="h-section">Email preferences</h1>
         <p role="status">{message}</p>
@@ -27,6 +27,6 @@ export default function Unsubscribe() {
           Back to the journal
         </a>
       </div>
-    </main>
+    </div>
   );
 }
