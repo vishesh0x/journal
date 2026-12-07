@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { renderMarkdown } from "@/lib/markdown";
+import "katex/dist/katex.min.css";
+import "@/math.css";
 import { useResizing } from "@/lib/use-resizing";
 import { useAppearance } from "@/lib/appearance";
 

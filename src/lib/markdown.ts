@@ -2,6 +2,8 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 import remarkRehype from "remark-rehype";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
@@ -251,6 +253,8 @@ const build = (resizing: boolean) =>
   unified()
     .use(remarkParse)
     .use(remarkGfm)
+    // TeX maths: $inline$ and $$display$$ (or a ```math fence). Write \$ for a plain dollar sign.
+    .use(remarkMath)
     // One Enter is a new line, as in any writing app; a blank line still starts a new paragraph.
     .use(remarkBreaks)
     .use(remarkRehype, { allowDangerousHtml: true })
@@ -261,6 +265,9 @@ const build = (resizing: boolean) =>
     .use(rehypeFootnoteIds)
     .use(rehypeCallouts)
     .use(resizing ? rehypeResizedImages : () => undefined)
+    // Runs after sanitising, so KaTeX's own markup is kept. The sanitiser keeps the "language-math" class that
+    // remark-math puts on the source, and KaTeX runs with trust off, so \href, \url and \htmlClass do nothing.
+    .use(rehypeKatex, { strict: false, trust: false, output: "htmlAndMathml" })
     // Runs after sanitising, so the token classes it adds are kept. Mermaid source stays plain for the diagram renderer.
     .use(rehypeHighlight, { detect: false, plainText: ["mermaid", "text", "plain"] })
     .use(rehypeSlug)

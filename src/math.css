@@ -1,0 +1,7 @@
+/* KaTeX maths in posts. Long display formulas scroll inside their own box, not the page. */
+.katex { font-size: 1.05em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.25em; margin: 1.25em 0; }
+.katex-display > .katex { white-space: nowrap; }
+/* Inside a table cell a formula stays on one line; the table scrolls instead. */
+td .katex, th .katex { white-space: nowrap; }
+.katex-error { color: var(--color-error); font-family: var(--font-mono); font-size: 0.9em; }

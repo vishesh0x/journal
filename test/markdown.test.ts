@@ -54,3 +54,16 @@ test("a [!info] callout becomes a labelled box without the marker", () => {
   assert.match(renderMarkdown("> [!warning]\n> Careful."), /<p class="callout-title">Warning<\/p>/);
   assert.match(renderMarkdown("> plain quote"), /<blockquote>/);
 });
+
+test("$inline$ and $$display$$ maths render with KaTeX, also inside a table", () => {
+  const md = "| Type | Range |\n| --- | --- |\n| byte | $-2^{7}$ to $2^{7} - 1$ ($-128$ to $127$) |\n\n$$\nE = mc^2\n$$";
+  const html = renderMarkdown(md);
+  assert.doesNotMatch(html, /\$-2\^\{7\}\$/);
+  assert.match(html, /<td>[\s\S]*class="katex"/);
+  assert.match(html, /class="katex-display"/);
+});
+
+test("maths cannot carry links or scripts", () => {
+  const html = renderMarkdown("$\\href{javascript:alert(1)}{x}$ <code class=\"language-math\">\\url{javascript:x}</code>");
+  assert.doesNotMatch(html, /href="javascript/);
+});
