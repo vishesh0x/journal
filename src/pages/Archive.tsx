@@ -23,6 +23,8 @@ export default function Archive() {
     (acc[year] ??= []).push(post);
     return acc;
   }, {});
+  // Integer-like keys iterate in ascending order, so sort explicitly: newest year first, "Undated" last.
+  const years = Object.entries(byYear).sort(([a], [b]) => (a === "Undated" ? 1 : b === "Undated" ? -1 : Number(b) - Number(a)));
   const count = (posts ?? []).length;
 
   return (
@@ -33,7 +35,7 @@ export default function Archive() {
         </div>
         {/* no count until the posts arrive: "0 entries" while loading reads as an empty archive */}
         <p className="lead" style={posts ? undefined : { visibility: "hidden" }}>
-          {count} {count === 1 ? "entry" : "entries"} across {Object.keys(byYear).length || 0} {Object.keys(byYear).length === 1 ? "year" : "years"}.
+          {count} {count === 1 ? "entry" : "entries"} across {years.length} {years.length === 1 ? "year" : "years"}.
         </p>
       </header>
 
@@ -48,7 +50,7 @@ export default function Archive() {
         </div>
       ) : null}
 
-      {Object.entries(byYear).map(([year, items]) => (
+      {years.map(([year, items]) => (
         <section key={year} className="archive-year" aria-label={year}>
           <h2 className="year-num" data-reveal="">
             {year}
