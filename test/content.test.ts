@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applySaveRules, makeExcerpt } from "../worker/lib/content.ts";
+import { SLUG_RE, applySaveRules, makeExcerpt, slugify } from "../worker/lib/content.ts";
 
 const NOW = "2026-12-01T10:00:00.000Z";
 
@@ -41,4 +41,13 @@ test("a PUT with content_md but no excerpt key keeps a hand-written excerpt", ()
   const empty: Record<string, unknown> = { content_md: "New opening." };
   applySaveRules(empty, { content_md: old, excerpt: null, published_at: null }, NOW);
   assert.equal(empty.excerpt, "New opening.");
+});
+
+test("SLUG_RE accepts every slug github-slugger produces", () => {
+  for (const title of ["コーヒー", "ʻOhana", "Café au lait", "Hello World", "a_b-c"]) {
+    const slug = slugify(title);
+    assert.match(slug, SLUG_RE, `${title} -> ${slug}`);
+  }
+  assert.doesNotMatch("a/b", SLUG_RE);
+  assert.doesNotMatch("a b", SLUG_RE);
 });

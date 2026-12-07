@@ -1,7 +1,7 @@
 import GithubSlugger from "github-slugger";
 
 /** Matches every address slugify() can produce, including accented and non-Latin letters. */
-export const SLUG_RE = /^[\p{Ll}\p{Lo}\p{N}\p{M}_-]{1,200}$/u;
+export const SLUG_RE = /^[\p{L}\p{M}\p{N}\p{Pc}-]{1,200}$/u;
 
 export function slugify(input: string): string {
   const slugger = new GithubSlugger();
