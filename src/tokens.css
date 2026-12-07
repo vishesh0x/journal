@@ -162,6 +162,14 @@
 @media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 64px; --section-gap: 88px; --section-gap-l: 112px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 48px; --section-gap: 64px; --section-gap-l: 88px; --gap-columns: 16px; } }
 
+/* first-paint dark fallback = Ember dark (zero specificity: the runtime palette always wins) */
+:where(:root.dark) {
+  --c-bg: #070d09;
+  --c-ink: #fffefb;
+  --c-accent: #ff6a1f;
+  --c-on-accent: #14100d;
+}
+
 /* dark: the owner's dark colours (written at runtime); only the fixed status/code hues change here */
 :root.dark, .force-dark {
   color-scheme: dark;
