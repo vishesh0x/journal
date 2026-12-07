@@ -9,6 +9,7 @@ import { pagePath } from "@/components/site-shell";
 import { api } from "@/lib/api";
 import { handleMarkdownKeys } from "@/lib/md-editor";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useDocumentMeta } from "@/lib/head";
 
 type Draft = {
   title: string;
@@ -26,6 +27,7 @@ type Draft = {
 };
 
 export default function PageEditor() {
+  useDocumentMeta({ title: "Edit page", noindex: true });
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const query = useQuery({

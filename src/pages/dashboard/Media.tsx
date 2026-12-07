@@ -8,8 +8,10 @@ import { api } from "@/lib/api";
 import { formatBytes, type MediaItem } from "@/lib/media";
 import { useResizing } from "@/lib/use-resizing";
 import { optimizedImageUrl } from "@shared/image";
+import { useDocumentMeta } from "@/lib/head";
 
 export default function Media() {
+  useDocumentMeta({ title: "Images", noindex: true });
   const queryClient = useQueryClient();
   const list = useMediaList();
   const resizing = useResizing();

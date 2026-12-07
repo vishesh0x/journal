@@ -5,6 +5,7 @@ import { Counter } from "@/components/motion";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
 import { api } from "@/lib/api";
+import { useDocumentMeta } from "@/lib/head";
 
 type Overview = { published: number; drafts: number; subscribers: number; tagCount: number };
 type AdminPost = {
@@ -18,6 +19,7 @@ type AdminPost = {
 };
 
 export default function PostsList() {
+  useDocumentMeta({ title: "Posts", noindex: true });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

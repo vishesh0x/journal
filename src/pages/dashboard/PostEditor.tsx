@@ -15,6 +15,7 @@ import { MediaPicker } from "@/components/media-picker";
 import { optimizedImageUrl } from "@shared/image";
 import { api, type Tag } from "@/lib/api";
 import { codeBlock, handleMarkdownKeys, insertBlock, link, prefixLines, wrap } from "@/lib/md-editor";
+import { useDocumentMeta } from "@/lib/head";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 type Draft = {
@@ -71,6 +72,7 @@ function formatDate(value: string | null) {
 }
 
 export default function PostEditor() {
+  useDocumentMeta({ title: "Edit post", noindex: true });
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const query = useQuery({

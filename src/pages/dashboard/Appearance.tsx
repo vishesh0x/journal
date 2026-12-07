@@ -20,6 +20,7 @@ import {
   type SwitchMeta,
 } from "@/lib/appearance-meta";
 import { DEFAULT_APPEARANCE, PALETTES, normalizeAppearance, resolveColors, type Appearance, type AppearanceKey, type PaletteKey } from "@shared/appearance";
+import { useDocumentMeta } from "@/lib/head";
 
 /* ---------- small building blocks ---------- */
 
@@ -113,6 +114,7 @@ function MiniPreview({ mode, name, headline }: { mode: "light" | "dark"; name: s
 /* ---------- the page ---------- */
 
 export default function AppearancePage() {
+  useDocumentMeta({ title: "Appearance", noindex: true });
   const queryClient = useQueryClient();
   const { reapply } = useAppearance();
   const settings = useQuery({ queryKey: ["admin-settings"], queryFn: () => api.get<SiteSettings>("/settings/admin") });

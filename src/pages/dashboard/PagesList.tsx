@@ -5,10 +5,12 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
 import { pagePath } from "@/components/site-shell";
 import { api } from "@/lib/api";
+import { useDocumentMeta } from "@/lib/head";
 
 type AdminPage = { id: string; title: string; slug: string; status: string; system_key: string | null };
 
 export default function PagesList() {
+  useDocumentMeta({ title: "Pages", noindex: true });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pages = useQuery({ queryKey: ["admin-pages"], queryFn: () => api.get<AdminPage[]>("/pages/admin") });

@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
 import { api } from "@/lib/api";
+import { useDocumentMeta } from "@/lib/head";
 
 type Subscriber = { id: string; email: string; status: string; created_at: string };
 type SubscribersResponse = { subscribers: Subscriber[]; total: number; page: number; perPage: number };
 
 export default function Subscribers() {
+  useDocumentMeta({ title: "Subscribers", noindex: true });
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
 

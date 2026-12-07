@@ -7,8 +7,10 @@ import { Field, Icon, PageHead, Section, TextArea, Toggle } from "@/components/d
 import { UploadField } from "@/components/upload-field";
 import { BackupSection } from "@/components/backup-section";
 import { api, SOCIAL_PLATFORMS, type SiteSettings } from "@/lib/api";
+import { useDocumentMeta } from "@/lib/head";
 
 export default function Settings() {
+  useDocumentMeta({ title: "Settings", noindex: true });
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ["admin-settings"], queryFn: () => api.get<SiteSettings>("/settings/admin") });
   const [form, setForm] = useState<SiteSettings | null>(null);

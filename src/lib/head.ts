@@ -29,6 +29,14 @@ function removeLinkTag(rel: string) {
   document.querySelector(`link[rel="${rel}"]`)?.remove();
 }
 
+// The worker writes og:url, og:type and twitter:card for the URL the visitor first loaded. After a client-side
+// navigation they describe the wrong page, so they are dropped.
+const initialPath = typeof window === "undefined" ? "" : window.location.pathname;
+
+function removeMatching(selector: string) {
+  document.head.querySelectorAll(selector).forEach((el) => el.remove());
+}
+
 /**
  * Sets document.title, description/og meta tags, the robots noindex tag,
  * and a canonical link for the current page. Pass `noindex: true` to add
@@ -44,12 +52,22 @@ export function useDocumentMeta(meta: {
 }) {
   useEffect(() => {
     if (meta.title) document.title = meta.title;
+
+    // Tags a page leaves out are removed, so the previous page's description or image never lingers.
     if (meta.description) {
       setMetaTag("description", meta.description);
       setMetaTag("og:description", meta.description, "property");
+    } else {
+      removeMetaTag("description");
+      removeMetaTag("og:description", "property");
     }
     if (meta.title) setMetaTag("og:title", meta.title, "property");
+    else removeMetaTag("og:title", "property");
     if (meta.image) setMetaTag("og:image", meta.image, "property");
+    else removeMetaTag("og:image", "property");
+    if (window.location.pathname !== initialPath) {
+      removeMatching('meta[property="og:url"], meta[property="og:type"], meta[name^="twitter:"]');
+    }
 
     if (meta.noindex) {
       setMetaTag("robots", "noindex, nofollow");

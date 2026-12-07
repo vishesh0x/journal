@@ -5,6 +5,7 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { Field, PageHead, TextArea } from "@/components/dash";
 import { api, type Tag } from "@/lib/api";
 import { TOPIC_ICONS, TOPIC_ICON_NAMES, TopicIcon, topicIconName } from "@/lib/icons";
+import { useDocumentMeta } from "@/lib/head";
 
 function IconPicker({ value, name, onChange }: { value: string | null; name: string; onChange: (icon: string | null) => void }) {
   const current = topicIconName(value, name);
@@ -40,6 +41,7 @@ function IconPicker({ value, name, onChange }: { value: string | null; name: str
 }
 
 export default function TagsManager() {
+  useDocumentMeta({ title: "Topics", noindex: true });
   const queryClient = useQueryClient();
   const tags = useQuery({ queryKey: ["admin-tags"], queryFn: () => api.get<Tag[]>("/tags/admin") });
   const [name, setName] = useState("");
