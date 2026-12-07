@@ -33,6 +33,20 @@ function StaticPageBody({ page }: { page: StaticPageFull }) {
   );
 }
 
+function StaticPageMissing() {
+  useDocumentMeta({ title: "Not found", noindex: true });
+  return (
+    <div className="container">
+      <div className="tile tone-a flex max-w-2xl flex-col gap-5">
+        <h1 className="h-section">This page doesn’t exist</h1>
+        <Link to="/" className="btn self-start">
+          Back home
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function StaticPageBySlug({ slug }: { slug: string }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["page", slug],
@@ -48,20 +62,7 @@ function StaticPageBySlug({ slug }: { slug: string }) {
     );
   }
 
-  if (error || !data) {
-    return (
-      <>
-        <div className="container">
-          <div className="tile tone-a flex max-w-2xl flex-col gap-5">
-            <h1 className="h-section">This page doesn’t exist</h1>
-            <Link to="/" className="btn self-start">
-              Back home
-            </Link>
-          </div>
-        </div>
-      </>
-    );
-  }
+  if (error || !data) return <StaticPageMissing />;
 
   return <StaticPageBody page={data} />;
 }
