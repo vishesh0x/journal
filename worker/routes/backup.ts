@@ -84,9 +84,11 @@ app.put("/media/:key", requireAdmin, async (c) => {
   return c.json({ ok: true });
 });
 
-async function columnsOf(db: D1Database, table: Table): Promise<string[]> {
-  const info = await db.prepare(`PRAGMA table_info(${table})`).all<{ name: string }>();
-  return info.results.map((r) => r.name);
+export type Column = { name: string; notNull: boolean; hasDefault: boolean };
+
+async function columnsOf(db: D1Database, table: Table): Promise<Column[]> {
+  const info = await db.prepare(`PRAGMA table_info(${table})`).all<{ name: string; notnull: number; dflt_value: string | null }>();
+  return info.results.map((r) => ({ name: r.name, notNull: r.notnull === 1, hasDefault: r.dflt_value !== null }));
 }
 
 function scalar(table: string, column: string, value: unknown): string | number | null {
@@ -110,22 +112,33 @@ function oneOf(table: string, column: string, value: unknown, allowed: string[])
 }
 
 // Every row is rebuilt from known columns only; anything unexpected in the file is dropped or refused.
-function cleanRows(table: Table, rows: unknown, columns: string[], ownerId: string): Row[] {
+export function cleanRows(table: Table, rows: unknown, columns: Column[], ownerId: string): Row[] {
   if (rows === undefined && table === "site_settings") return [];
   if (!Array.isArray(rows)) throw new HttpError(400, `The backup is missing ${table}.`);
   if (rows.length > 100_000) throw new HttpError(400, `The backup has too many ${table} rows.`);
-  const known = new Set(columns);
+  const known = new Map(columns.map((c) => [c.name, c]));
   return rows.map((raw, i) => {
     if (raw === null || typeof raw !== "object" || Array.isArray(raw)) throw new HttpError(400, `${table} row ${i + 1} is not valid.`);
     const row: Row = {};
     for (const [column, value] of Object.entries(raw as Row)) {
       if (!known.has(column) || column === "__proto__") continue;
-      row[column] = scalar(table, column, value);
+      const clean = scalar(table, column, value);
+      if (clean === null && known.get(column)!.notNull) {
+        // A NOT NULL column with a null in the file: leave it out so the column default applies
+        // ('' or 'Untitled'). With no default there is nothing sensible to store, so refuse before anything is deleted.
+        if (!known.get(column)!.hasDefault) throw new HttpError(400, `${table} row ${i + 1} has no ${column}.`);
+        continue;
+      }
+      row[column] = clean;
     }
     if (table === "posts") {
       row.author_id = ownerId; // users are not part of a backup, so every post belongs to the current owner
       oneOf(table, "status", row.status, ["draft", "published"]);
-      if (row.published_at != null && Number.isNaN(Date.parse(String(row.published_at)))) throw new HttpError(400, "A post has an invalid publish date.");
+      if (row.published_at != null) {
+        const time = Date.parse(String(row.published_at));
+        if (Number.isNaN(time)) throw new HttpError(400, "A post has an invalid publish date.");
+        row.published_at = new Date(time).toISOString(); // public queries compare this as text, so one format only
+      }
     }
     if (table === "pages") {
       oneOf(table, "status", row.status, ["draft", "published"]);
@@ -185,7 +198,7 @@ app.post("/restore", requireAdmin, async (c) => {
   if (!data || typeof data !== "object") throw new HttpError(400, "The backup has no data.");
 
   const ownerId = c.get("userId")!;
-  const cols = Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await columnsOf(c.env.DB, t)]))) as Record<Table, string[]>;
+  const cols = Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await columnsOf(c.env.DB, t)]))) as Record<Table, Column[]>;
   const clean = Object.fromEntries(TABLES.map((t) => [t, cleanRows(t, data[t], cols[t], ownerId)])) as Record<Table, Row[]>;
 
   // Validate everything before touching the live site, so a bad file changes nothing.
