@@ -141,6 +141,14 @@ export function RevealManager() {
 
 /* ------------------------------------------------------------------ cursor follower + magnetic buttons */
 
+// Where the follower changes. Labelled areas (cards, the featured post) get a large filled disc with a word.
+// Links and buttons get a slightly larger, lightly tinted ring that never hides their text. Text fields keep
+// the browser's own I-beam, so the follower steps away there. Disabled controls are not targets.
+const LABEL_SEL = "[data-cursor]";
+const HOT_SEL = "a[href], button:not(:disabled), summary, label[for], select:not(:disabled), [role='button']:not([aria-disabled='true'])";
+const TEXT_SEL = "input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), textarea, [contenteditable='true']";
+const SCALE = { rest: 1, hot: 1.5, label: 2.75 } as const;
+
 export function Cursor() {
   const { motion } = useAppearance();
   const on = motion("anim_cursor") && finePointer();
@@ -153,31 +161,62 @@ export function Cursor() {
     const d = dot.current;
     const ringPos = createAnimatable(r, { x: 500, y: 500, ease: "out(3)" });
     const dotPos = createAnimatable(d, { x: 80, y: 80, ease: "out(2)" });
+    let shown = false;
+    let state = "";
+    const setState = (next: "rest" | "hot" | "label" | "text", label = "") => {
+      const key = next + label;
+      if (key === state) return;
+      state = key;
+      r.classList.toggle("is-hover", next === "hot");
+      r.classList.toggle("is-label", next === "label");
+      r.classList.toggle("is-text", next === "text");
+      d.classList.toggle("is-hidden", next !== "rest");
+      r.textContent = next === "label" ? label : "";
+      animate(r, { scale: next === "text" ? 0.4 : SCALE[next], duration: 400, ease: "outExpo" });
+    };
     const move = (e: PointerEvent) => {
-      r.classList.add("is-on");
-      d.classList.add("is-on");
+      if (e.pointerType !== "mouse") return;
+      if (!shown) {
+        // First move: jump to the pointer instead of flying in from a corner.
+        ringPos.x(e.clientX, 0).y(e.clientY, 0);
+        dotPos.x(e.clientX, 0).y(e.clientY, 0);
+        r.classList.add("is-on");
+        d.classList.add("is-on");
+        shown = true;
+        return;
+      }
       ringPos.x(e.clientX).y(e.clientY);
       dotPos.x(e.clientX).y(e.clientY);
     };
     const over = (e: PointerEvent) => {
-      const t = (e.target as Element | null)?.closest?.("a, button, [data-cursor], input, textarea, select, summary");
-      const hot = Boolean(t);
-      r.classList.toggle("is-hover", hot);
-      d.classList.toggle("is-hover", hot);
-      const label = t?.getAttribute?.("data-cursor") ?? "";
-      r.textContent = label;
-      animate(r, { scale: hot ? (label ? 1.9 : 1.5) : 1, duration: 400, ease: "outExpo" });
+      const el = e.target as Element | null;
+      if (!el?.closest) return setState("rest");
+      const labelled = el.closest(LABEL_SEL);
+      if (labelled) return setState("label", labelled.getAttribute("data-cursor") ?? "");
+      if (el.closest(TEXT_SEL)) return setState("text");
+      if (el.closest(HOT_SEL)) return setState("hot");
+      setState("rest");
     };
     const leave = () => {
       r.classList.remove("is-on");
       d.classList.remove("is-on");
+      shown = false;
+      setState("rest");
     };
+    const down = () => r.classList.add("is-down");
+    const up = () => r.classList.remove("is-down");
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerover", over, { passive: true });
+    addEventListener("pointerdown", down, { passive: true });
+    addEventListener("pointerup", up, { passive: true });
+    addEventListener("blur", leave);
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerover", over);
+      removeEventListener("pointerdown", down);
+      removeEventListener("pointerup", up);
+      removeEventListener("blur", leave);
       document.documentElement.removeEventListener("pointerleave", leave);
       ringPos.revert();
       dotPos.revert();

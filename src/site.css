@@ -172,12 +172,20 @@ html.dark[data-grain="on"] body::after { mix-blend-mode: screen; opacity: 0.05; 
 .archive-row:hover a { color: var(--color-signal); }
 
 /* ---------- cursor follower ---------- */
+/* Sizes: ring 32px at rest, 48px on links and buttons, 88px with a label. Dot 6px. Each is centred with a
+   negative margin of exactly half its size, so the centre is the real pointer position. */
 .cursor-ring, .cursor-dot { position: fixed; left: 0; top: 0; z-index: var(--z-cursor); pointer-events: none; border-radius: 999px; opacity: 0; transition: opacity var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
-.cursor-ring { inline-size: 40px; block-size: 40px; margin: calc(-1 * var(--space-lg)) 0 0 calc(-1 * var(--space-lg)); border: 1.5px solid var(--color-accent); display: grid; place-items: center; font-family: var(--font-outlier); font-size: 0.75rem; color: var(--color-accent-ink); }
-.cursor-dot { inline-size: 6px; block-size: 6px; margin: calc(-1 * var(--space-2xs)) 0 0 calc(-1 * var(--space-2xs)); background: var(--color-accent); }
+.cursor-ring { inline-size: 32px; block-size: 32px; margin: -16px 0 0 -16px; border: 1.5px solid color-mix(in oklab, var(--color-accent) 70%, transparent); display: grid; place-items: center; font-family: var(--font-sans); font-weight: 600; letter-spacing: 0.02em; color: var(--color-accent-ink); white-space: nowrap; }
+.cursor-dot { inline-size: 6px; block-size: 6px; margin: -3px 0 0 -3px; background: var(--color-accent); }
 .cursor-ring.is-on, .cursor-dot.is-on { opacity: 1; }
-.cursor-ring.is-hover { background: var(--color-accent); }
-.cursor-dot.is-hover { opacity: 0; }
+/* links and buttons: a light tint, so the text under it stays readable */
+.cursor-ring.is-hover { background: color-mix(in oklab, var(--color-accent) 14%, transparent); border-color: var(--color-accent); }
+/* labelled areas: a solid disc with a word; the word is drawn at 1/2.75 size because the ring is scaled 2.75x */
+.cursor-ring.is-label { background: var(--color-accent); border-color: var(--color-accent); font-size: calc(0.8125rem / 2.75); }
+/* text fields: the browser's I-beam does the work, so the follower fades out */
+.cursor-ring.is-text, .cursor-ring.is-text.is-on { opacity: 0; }
+.cursor-dot.is-hidden, .cursor-dot.is-hidden.is-on { opacity: 0; }
+.cursor-ring.is-down { border-width: 2.5px; }
 @media (hover: none), (pointer: coarse) { .cursor-ring, .cursor-dot { display: none; } }
 
 /* long-form reading tweaks that need to beat the base prose rules */
