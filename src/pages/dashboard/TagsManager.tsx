@@ -66,7 +66,11 @@ export default function TagsManager() {
 
   const update = useMutation({
     mutationFn: (tag: Tag & { icon: string | null }) => api.post("/tags/admin", { id: tag.id, name: tag.name, description: tag.description ?? null, icon: tag.icon }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "Could not save."),
   });
 
   const remove = useMutation({
