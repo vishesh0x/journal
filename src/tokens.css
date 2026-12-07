@@ -95,8 +95,8 @@
   --outline: 1px;
 }
 
-:root {
-  /* fallback palette = Ember light */
+:where(:root) {
+  /* fallback palette = Ember light (zero specificity: the runtime palette always wins) */
   --c-bg: #fffefb;
   --c-ink: #271503;
   --c-accent: #d14600;

@@ -36,7 +36,8 @@ function modeVars(m: Mode): string {
 /** The CSS that makes a given Appearance real. Written into <style id="journal-appearance">. */
 export function buildAppearanceCss(a: Appearance): string {
   const { light, dark } = resolveColors(a);
-  return `:root,.force-light{${modeVars(light)}}:root.dark,.force-dark{${modeVars(dark)}}`;
+  // :root:root outranks the unlayered first-paint fallback in tokens.css, whatever the order of the style tags
+  return `:root:root,.force-light{${modeVars(light)}}:root:root.dark,.force-dark{${modeVars(dark)}}`;
 }
 
 function attrsFor(a: Appearance, motion: boolean): Record<string, string> {
