@@ -3,6 +3,7 @@ import type { AppEnv } from "../types";
 import { requireAdmin } from "../middleware/auth";
 import { newId, slugify } from "../lib/content";
 import { cacheControl } from "../middleware/cache";
+import { orConflict } from "../lib/validate";
 
 const app = new Hono<AppEnv>();
 
@@ -24,8 +25,9 @@ app.get("/admin", requireAdmin, async (c) => {
 });
 
 app.post("/admin", requireAdmin, async (c) => {
-  const body = await c.req.json<{ id?: string; name?: string; description?: string | null; icon?: string | null }>().catch(() => ({}) as any);
-  const { id } = body;
+  const parsed = await c.req.json<{ id?: unknown; name?: unknown; description?: unknown; icon?: unknown } | null>().catch(() => null);
+  const body = parsed && typeof parsed === "object" ? parsed : {};
+  const id = typeof body.id === "string" && body.id ? body.id : undefined;
   const description = typeof body.description === "string" ? body.description.slice(0, 500) : null;
   // An icon is just a name from the dashboard's list, so only a short lowercase slug is accepted.
   const icon = typeof body.icon === "string" && /^[a-z0-9-]{1,40}$/.test(body.icon) ? body.icon : null;
@@ -34,14 +36,19 @@ app.post("/admin", requireAdmin, async (c) => {
   const slug = slugify(name);
   const clash = await c.env.DB.prepare("SELECT id FROM tags WHERE slug = ? AND id != ?").bind(slug, id ?? "").first();
   if (clash) return c.json({ error: "That topic already exists." }, 409);
+  const taken = "That topic already exists.";
   if (id) {
-    await c.env.DB.prepare("UPDATE tags SET name=?, slug=?, description=?, icon=? WHERE id=?")
-      .bind(name, slug, description ?? null, icon, id)
-      .run();
+    await orConflict(
+      c.env.DB.prepare("UPDATE tags SET name=?, slug=?, description=?, icon=? WHERE id=?").bind(name, slug, description ?? null, icon, id).run(),
+      taken,
+    );
   } else {
-    await c.env.DB.prepare("INSERT INTO tags (id, name, slug, description, icon, created_at) VALUES (?, ?, ?, ?, ?, datetime('now'))")
-      .bind(newId("tag"), name, slug, description ?? null, icon)
-      .run();
+    await orConflict(
+      c.env.DB.prepare("INSERT INTO tags (id, name, slug, description, icon, created_at) VALUES (?, ?, ?, ?, ?, datetime('now'))")
+        .bind(newId("tag"), name, slug, description ?? null, icon)
+        .run(),
+      taken,
+    );
   }
   return c.json({ ok: true });
 });

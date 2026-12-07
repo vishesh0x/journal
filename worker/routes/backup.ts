@@ -69,9 +69,17 @@ app.put("/media/:key", requireAdmin, async (c) => {
   const key = c.req.param("key");
   if (!KEY_RE.test(key)) throw new HttpError(400, "That file name is not allowed.");
   if (Number(c.req.header("Content-Length") ?? 0) > MAX_IMAGE_BYTES + 1024) throw new HttpError(413, "File is too large (15MB max).");
-  const found = inspectImage(await c.req.arrayBuffer());
+  const bytes = await c.req.arrayBuffer();
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new HttpError(413, "File is too large (15MB max).");
+  const found = inspectImage(bytes);
   if (!found.ok) throw new HttpError(400, `${key}: ${found.error}`);
-  const name = decodeURIComponent(c.req.header("X-Media-Name") ?? "").replace(/[\u0000-\u001f]/g, "").slice(0, 120);
+  let rawName: string;
+  try {
+    rawName = decodeURIComponent(c.req.header("X-Media-Name") ?? "");
+  } catch {
+    throw new HttpError(400, "The file name header is not valid.");
+  }
+  const name = rawName.replace(/[\u0000-\u001f]/g, "").slice(0, 120);
   await c.env.MEDIA.put(key, found.payload, { httpMetadata: { contentType: found.type }, customMetadata: { name: name || key } });
   return c.json({ ok: true });
 });
@@ -162,7 +170,16 @@ function requireKeys(table: string, rows: Row[], keys: string[], pattern?: Recor
 
 app.post("/restore", requireAdmin, async (c) => {
   if (Number(c.req.header("Content-Length") ?? 0) > MAX_BODY) throw new HttpError(413, "That backup is too large to restore in one go.");
-  const body = await readJson<{ password?: unknown; data?: Record<string, unknown> }>(c);
+  // Read the real body: Content-Length is absent on a chunked request.
+  const text = await c.req.text();
+  if (text.length > MAX_BODY) throw new HttpError(413, "That backup is too large to restore in one go.");
+  let body: { password?: unknown; data?: Record<string, unknown> };
+  try {
+    body = JSON.parse(text);
+    if (body === null || typeof body !== "object") throw new Error("not an object");
+  } catch {
+    throw new HttpError(400, "Send a JSON body.");
+  }
   await confirmOwner(c, body.password);
   const data = body.data;
   if (!data || typeof data !== "object") throw new HttpError(400, "The backup has no data.");

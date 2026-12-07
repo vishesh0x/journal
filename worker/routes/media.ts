@@ -16,9 +16,16 @@ const app = new Hono<AppEnv>();
 app.post("/upload", requireAdmin, async (c) => {
   const declared = Number(c.req.header("Content-Length") ?? 0);
   if (declared > MAX_IMAGE_BYTES + 64 * 1024) return c.json({ error: "File is too large (15MB max)." }, 413);
-  const form = await c.req.formData();
+  let form: FormData;
+  try {
+    form = await c.req.formData();
+  } catch {
+    return c.json({ error: "Send the image as multipart form data." }, 400);
+  }
   const file = form.get("file");
   if (!(file instanceof File)) return c.json({ error: "No file provided." }, 400);
+  // The real size, not only the Content-Length header (a chunked request has none).
+  if (file.size > MAX_IMAGE_BYTES) return c.json({ error: "File is too large (15MB max)." }, 413);
 
   const found = inspectImage(await file.arrayBuffer());
   if (!found.ok) return c.json({ error: found.error }, 400);

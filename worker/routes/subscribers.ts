@@ -2,13 +2,13 @@ import { Hono } from "hono";
 import type { AppEnv } from "../types";
 import { requireAdmin } from "../middleware/auth";
 import { newId } from "../lib/content";
-import { EMAIL_RE, HttpError } from "../lib/validate";
+import { EMAIL_RE, HttpError, readJson } from "../lib/validate";
 import { clientIp, hit } from "../lib/throttle";
 
 const app = new Hono<AppEnv>();
 
 app.post("/subscribe", async (c) => {
-  const { email: raw } = await c.req.json<{ email?: string }>().catch(() => ({ email: undefined }));
+  const { email: raw } = await readJson<{ email?: unknown }>(c);
   const email = (typeof raw === "string" ? raw : "").trim().toLowerCase();
   const gate = await hit(c.env.DB, `subscribe:${clientIp(c)}`, 10, 3600);
   if (!gate.allowed) throw new HttpError(429, "Too many sign-ups from this address. Try again later.");
@@ -22,8 +22,9 @@ app.post("/subscribe", async (c) => {
   // An address that unsubscribed is never switched back on from this public form: anyone could type it in,
   // and no confirmation email exists to prove it is really them. The reply is the same either way.
   if (existing) return c.json({ ok: true, message: "You’re on the list." });
+  // ON CONFLICT: two sign-ups for one address at the same moment must not turn into a 500.
   await c.env.DB.prepare(
-    "INSERT INTO subscribers (id, email, status, token, source, created_at) VALUES (?, ?, 'active', ?, 'site', datetime('now'))",
+    "INSERT INTO subscribers (id, email, status, token, source, created_at) VALUES (?, ?, 'active', ?, 'site', datetime('now')) ON CONFLICT(email) DO NOTHING",
   )
     .bind(newId("sub"), email, crypto.randomUUID())
     .run();
@@ -31,7 +32,7 @@ app.post("/subscribe", async (c) => {
 });
 
 app.post("/unsubscribe", async (c) => {
-  const { token } = await c.req.json<{ token?: string }>().catch(() => ({ token: undefined }));
+  const { token } = await readJson<{ token?: unknown }>(c);
   if (typeof token !== "string" || token.length > 64) return c.json({ ok: false, message: "That unsubscribe link is not valid." }, 400);
   const row = await c.env.DB.prepare("SELECT id, email FROM subscribers WHERE token = ?").bind(token).first<{
     id: string;

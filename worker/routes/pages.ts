@@ -3,7 +3,7 @@ import type { AppEnv } from "../types";
 import { requireAdmin } from "../middleware/auth";
 import { newId, slugify } from "../lib/content";
 import { cacheControl } from "../middleware/cache";
-import { HttpError, cleanFields, readJson, type Rule } from "../lib/validate";
+import { HttpError, cleanFields, orConflict, readJson, type Rule } from "../lib/validate";
 
 const app = new Hono<AppEnv>();
 
@@ -38,26 +38,29 @@ app.get("/admin/:id", requireAdmin, async (c) => {
 });
 
 app.post("/admin", requireAdmin, async (c) => {
-  const body = await c.req.json<{ title?: string }>().catch(() => ({}) as { title?: string });
-  const title = body.title?.trim() || "Untitled page";
+  const body = await c.req.json<{ title?: unknown } | null>().catch(() => null);
+  const title = (typeof body?.title === "string" ? body.title.trim().slice(0, 300) : "") || "Untitled page";
   let slug = slugify(title);
   const clash = await c.env.DB.prepare("SELECT id FROM pages WHERE slug = ?").bind(slug).first();
   if (clash) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
   const id = newId("page");
-  await c.env.DB.prepare(
-    "INSERT INTO pages (id, slug, title, content_md, status, created_at, updated_at) VALUES (?, ?, ?, '', 'draft', datetime('now'), datetime('now'))",
-  )
-    .bind(id, slug, title)
-    .run();
+  await orConflict(
+    c.env.DB.prepare(
+      "INSERT INTO pages (id, slug, title, content_md, status, created_at, updated_at) VALUES (?, ?, ?, '', 'draft', datetime('now'), datetime('now'))",
+    )
+      .bind(id, slug, title)
+      .run(),
+    "Another page already uses that address.",
+  );
   return c.json({ id });
 });
 
 const RULES: Record<string, Rule> = {
-  title: "text",
-  slug: "text",
+  title: "text!",
+  slug: "text!",
   subtitle: "text",
   eyebrow: "text",
-  content_md: "long",
+  content_md: "long!",
   status: "enum:draft,published",
   show_in_footer: "bool",
   show_in_nav: "bool",
@@ -90,9 +93,12 @@ app.put("/admin/:id", requireAdmin, async (c) => {
   const keys = Object.keys(update);
   if (keys.length > 0) {
     const setSql = keys.map((k) => `${k} = ?`).join(", ");
-    await c.env.DB.prepare(`UPDATE pages SET ${setSql}, updated_at = datetime('now') WHERE id = ?`)
-      .bind(...keys.map((k) => update[k]), id)
-      .run();
+    await orConflict(
+      c.env.DB.prepare(`UPDATE pages SET ${setSql}, updated_at = datetime('now') WHERE id = ?`)
+        .bind(...keys.map((k) => update[k]), id)
+        .run(),
+      "Another page already uses that address.",
+    );
   }
   return c.json({ ok: true });
 });

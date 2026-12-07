@@ -32,7 +32,8 @@ export function safeUrl(value: unknown, field = "URL"): string | null {
   return trimmed;
 }
 
-export type Rule = "url" | "bool" | "int" | "text" | "long" | "date" | `enum:${string}`;
+/** "text!" and "long!" are NOT NULL columns: null is refused instead of becoming a 500 in the database. */
+export type Rule = "url" | "bool" | "int" | "text" | "text!" | "long" | "long!" | "date" | `enum:${string}`;
 
 const LIMITS = { text: 2_000, long: 500_000 } as const;
 
@@ -47,7 +48,7 @@ export function cleanFields(input: Record<string, unknown>, rules: Record<string
     } else if (rule === "bool") {
       out[field] = value === true || value === 1 || value === "1" ? 1 : 0;
     } else if (rule === "int") {
-      const n = Number(value);
+      const n = value === null || value === "" || typeof value === "boolean" ? NaN : Number(value);
       if (!Number.isFinite(n)) throw new HttpError(400, `${field} must be a number.`);
       out[field] = Math.trunc(n);
     } else if (rule === "date") {
@@ -59,7 +60,8 @@ export function cleanFields(input: Record<string, unknown>, rules: Record<string
       if (typeof value !== "string" || !allowed.includes(value)) throw new HttpError(400, `${field} is not valid.`);
       out[field] = value;
     } else {
-      const max = rule === "long" ? LIMITS.long : LIMITS.text;
+      const max = rule.startsWith("long") ? LIMITS.long : LIMITS.text;
+      if ((value === null || value === undefined) && rule.endsWith("!")) throw new HttpError(400, `${field} cannot be empty.`);
       if (value === null || value === undefined) out[field] = null;
       else if (typeof value !== "string" || value.length > max) throw new HttpError(400, `${field} is too long or not text.`);
       else out[field] = value;
@@ -90,4 +92,14 @@ export async function safeEqual(a: string, b: string): Promise<boolean> {
   let diff = 0;
   for (let i = 0; i < x.length; i++) diff |= x[i]! ^ y[i]!;
   return diff === 0;
+}
+
+/** Turns a UNIQUE constraint failure (a race the earlier SELECT could not see) into a 409. */
+export async function orConflict<T>(work: Promise<T>, message: string): Promise<T> {
+  try {
+    return await work;
+  } catch (err) {
+    if (err instanceof Error && /UNIQUE/.test(err.message)) throw new HttpError(409, message);
+    throw err;
+  }
 }

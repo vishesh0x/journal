@@ -3,7 +3,7 @@ import type { AppEnv } from "../types";
 import { requireAdmin } from "../middleware/auth";
 import { applySaveRules, newId, slugify } from "../lib/content";
 import { cacheControl } from "../middleware/cache";
-import { HttpError, cleanFields, readJson, type Rule } from "../lib/validate";
+import { HttpError, cleanFields, orConflict, readJson, type Rule } from "../lib/validate";
 
 const app = new Hono<AppEnv>();
 
@@ -174,27 +174,30 @@ app.get("/admin/:id", requireAdmin, async (c) => {
 });
 
 app.post("/admin", requireAdmin, async (c) => {
-  const body = await c.req.json<{ title?: string }>().catch(() => ({}) as { title?: string });
-  const title = (typeof body.title === "string" ? body.title.trim().slice(0, 300) : "") || "Untitled post";
+  const body = await c.req.json<{ title?: unknown } | null>().catch(() => null);
+  const title = (typeof body?.title === "string" ? body.title.trim().slice(0, 300) : "") || "Untitled post";
   let slug = slugify(title);
   const clash = await c.env.DB.prepare("SELECT id FROM posts WHERE slug = ?").bind(slug).first();
   if (clash) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
   const id = newId("post");
-  await c.env.DB.prepare(
-    `INSERT INTO posts (id, author_id, title, slug, content_md, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, '', 'draft', datetime('now'), datetime('now'))`,
-  )
-    .bind(id, c.get("userId"), title, slug)
-    .run();
+  await orConflict(
+    c.env.DB.prepare(
+      `INSERT INTO posts (id, author_id, title, slug, content_md, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, '', 'draft', datetime('now'), datetime('now'))`,
+    )
+      .bind(id, c.get("userId"), title, slug)
+      .run(),
+    "Another post already uses that address.",
+  );
   return c.json({ id });
 });
 
 const RULES: Record<string, Rule> = {
-  title: "text",
-  slug: "text",
+  title: "text!",
+  slug: "text!",
   subtitle: "text",
   excerpt: "text",
-  content_md: "long",
+  content_md: "long!",
   cover_url: "url",
   status: "enum:draft,published",
   published_at: "date",
@@ -232,23 +235,25 @@ app.put("/admin/:id", requireAdmin, async (c) => {
     if (clash) return c.json({ error: "Another post already uses that address." }, 409);
   }
 
+  // The update and the topic changes go in one batch, so a failure leaves the post as it was.
+  const statements: D1PreparedStatement[] = [];
   const keys = Object.keys(update);
   if (keys.length > 0) {
     const setSql = keys.map((k) => `${k} = ?`).join(", ");
-    await c.env.DB.prepare(`UPDATE posts SET ${setSql}, updated_at = datetime('now') WHERE id = ?`)
-      .bind(...keys.map((k) => update[k]), id)
-      .run();
+    statements.push(
+      c.env.DB.prepare(`UPDATE posts SET ${setSql}, updated_at = datetime('now') WHERE id = ?`).bind(...keys.map((k) => update[k]), id),
+    );
   }
-
   if (tagIds) {
-    const statements = [
+    // Repeated ids are dropped and ids that match no topic are ignored (no foreign-key or primary-key failure).
+    statements.push(
       c.env.DB.prepare("DELETE FROM post_tags WHERE post_id = ?").bind(id),
-      ...tagIds.map((tagId: string) =>
-        c.env.DB.prepare("INSERT INTO post_tags (post_id, tag_id) VALUES (?, ?)").bind(id, tagId),
+      ...[...new Set(tagIds)].map((tagId) =>
+        c.env.DB.prepare("INSERT INTO post_tags (post_id, tag_id) SELECT ?, id FROM tags WHERE id = ?").bind(id, tagId),
       ),
-    ];
-    if (statements.length > 0) await c.env.DB.batch(statements);
+    );
   }
+  if (statements.length > 0) await orConflict(c.env.DB.batch(statements), "Another post already uses that address.");
   // The editor takes back what the server decided: the publish date, the cleaned address and the excerpt.
   const saved = await c.env.DB.prepare("SELECT slug, published_at, excerpt FROM posts WHERE id = ?").bind(id).first();
   return c.json({ ok: true, ...saved });
