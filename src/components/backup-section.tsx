@@ -4,7 +4,8 @@ import { Archive, ArchiveRestore, Download, Loader, ShieldAlert, Upload } from "
 import { Field, Icon, Toggle } from "@/components/dash";
 import { backupName, buildBackup, download, parseBackup, restoreBackup, type ParsedBackup } from "@/lib/backup";
 
-export function BackupSection() {
+/** onRestored runs after a restore, once the fresh data has been fetched, so a page can reload its form from it. */
+export function BackupSection({ onRestored }: { onRestored?: () => void } = {}) {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [exportPassword, setExportPassword] = useState("");
@@ -61,6 +62,7 @@ export function BackupSection() {
       }
       const result = await restoreBackup(parsed, restorePassword, setProgress);
       await queryClient.invalidateQueries();
+      onRestored?.();
       const r = result.restored;
       setDone(`Restored ${r.posts} posts, ${r.pages} pages, ${r.tags} topics and ${r.subscribers} subscribers, plus ${parsed.media.length} images.`);
       setParsed(null);

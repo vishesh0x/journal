@@ -143,7 +143,13 @@ export default function Settings() {
             />
           </Section>
 
-          <BackupSection />
+          <BackupSection
+            onRestored={() => {
+              // the restore replaced the stored settings: show them instead of the form's old values
+              const fresh = queryClient.getQueryData<SiteSettings>(["admin-settings"]);
+              if (fresh) setForm({ ...fresh });
+            }}
+          />
         </div>
       </div>
     </DashboardShell>
