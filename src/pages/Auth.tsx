@@ -7,7 +7,12 @@ import { useDocumentMeta } from "@/lib/head";
 
 export default function Auth() {
   useDocumentMeta({ title: "Sign in", noindex: true });
-  const { needsBootstrap, refresh } = useAuth();
+  const { loading, needsBootstrap, refresh } = useAuth();
+  // Hold the form back until the first "is there an account yet?" answer is in: no Sign in -> Create account flip.
+  const [ready, setReady] = useState(!loading);
+  useEffect(() => {
+    if (!loading) setReady(true);
+  }, [loading]);
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -68,6 +73,12 @@ export default function Auth() {
             <ThemeToggle />
           </div>
 
+          {!ready ? (
+            <p role="status" className="muted">
+              Loading…
+            </p>
+          ) : (
+            <>
           <h1 className="display-s" style={{ fontSize: "var(--text-3xl)" }}>
             {needsBootstrap ? "Create your account" : "Sign in to write"}
           </h1>
@@ -132,6 +143,8 @@ export default function Auth() {
               {error}
             </p>
           ) : null}
+            </>
+          )}
         </div>
       </main>
     </div>
