@@ -29,3 +29,16 @@ test("an auto excerpt follows the body; a written one stays", () => {
 test("excerpts drop list, footnote and task markers but keep hyphens in words", () => {
   assert.equal(makeExcerpt("- [ ] well-known task[^1]\n\n[^1]: note"), "well-known task");
 });
+
+test("a PUT with content_md but no excerpt key keeps a hand-written excerpt", () => {
+  const old = "Old opening line.";
+  const own: Record<string, unknown> = { content_md: "New opening." };
+  applySaveRules(own, { content_md: old, excerpt: "My summary", published_at: null }, NOW);
+  assert.ok(!("excerpt" in own), "must not overwrite the stored excerpt");
+  const auto: Record<string, unknown> = { content_md: "New opening." };
+  applySaveRules(auto, { content_md: old, excerpt: makeExcerpt(old), published_at: null }, NOW);
+  assert.equal(auto.excerpt, "New opening.");
+  const empty: Record<string, unknown> = { content_md: "New opening." };
+  applySaveRules(empty, { content_md: old, excerpt: null, published_at: null }, NOW);
+  assert.equal(empty.excerpt, "New opening.");
+});

@@ -45,12 +45,14 @@ export function newId(prefix: string): string {
  */
 export function applySaveRules(
   update: Record<string, unknown>,
-  current: { content_md: string; published_at: string | null },
+  current: { content_md: string; excerpt?: string | null; published_at: string | null },
   now: string,
 ) {
   if (typeof update.content_md === "string") {
     update.reading_minutes = readingMinutes(update.content_md);
-    if (!update.excerpt || update.excerpt === makeExcerpt(current.content_md)) update.excerpt = makeExcerpt(update.content_md);
+    // No `excerpt` key in the patch means the stored one stays in force; only regenerate an empty or automatic one.
+    const effective = "excerpt" in update ? update.excerpt : current.excerpt;
+    if (!effective || effective === makeExcerpt(current.content_md)) update.excerpt = makeExcerpt(update.content_md);
   }
   if ("published_at" in update && !update.published_at) delete update.published_at;
   if (update.status === "published" && !update.published_at && !current.published_at) update.published_at = now;
