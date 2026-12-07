@@ -406,7 +406,7 @@ export function BackToTop() {
   if (!appearance.back_to_top) return null;
   return (
     <AnimatedHost animation={arrowUpAnim} fallback={ArrowUp} size={22} as={(events, icon) => (
-      <button type="button" {...events} className={`to-top${show ? " is-visible" : ""}`} onClick={go} aria-label="Back to top" tabIndex={show ? 0 : -1}>
+      <button type="button" {...events} className={`to-top${show ? " is-visible" : ""}`} onClick={go} aria-label="Back to top" aria-hidden={show ? undefined : true} tabIndex={show ? 0 : -1}>
         {icon}
       </button>
     )}>
