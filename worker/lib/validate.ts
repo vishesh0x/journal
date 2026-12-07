@@ -18,6 +18,7 @@ export function safeUrl(value: unknown, field = "URL"): string | null {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string" || value.length > 2048) throw new HttpError(400, `${field} is not valid.`);
   const trimmed = value.trim();
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) throw new HttpError(400, `${field} is not valid.`);
   if (trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.includes("\\")) return trimmed;
   let parsed: URL;
   try {
