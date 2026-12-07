@@ -38,7 +38,7 @@
   --color-paper-3: color-mix(in oklab, var(--c-bg) 90%, var(--c-ink));
   --color-ink: var(--c-ink);
   --color-ink-2: color-mix(in oklab, var(--c-ink) 78%, var(--c-bg));
-  --color-muted: color-mix(in oklab, var(--c-ink) 60%, var(--c-bg));
+  --color-muted: color-mix(in oklab, var(--c-ink) 68%, var(--c-bg));
   --color-rule: color-mix(in oklab, var(--c-bg) 84%, var(--c-ink));
   --color-line: color-mix(in oklab, var(--c-bg) 68%, var(--c-ink));
 
@@ -191,7 +191,7 @@
   --color-paper-3: color-mix(in oklab, var(--c-bg) 90%, var(--c-ink));
   --color-ink: var(--c-ink);
   --color-ink-2: color-mix(in oklab, var(--c-ink) 78%, var(--c-bg));
-  --color-muted: color-mix(in oklab, var(--c-ink) 60%, var(--c-bg));
+  --color-muted: color-mix(in oklab, var(--c-ink) 68%, var(--c-bg));
   --color-rule: color-mix(in oklab, var(--c-bg) 84%, var(--c-ink));
   --color-line: color-mix(in oklab, var(--c-bg) 68%, var(--c-ink));
   --color-accent: var(--c-accent);
