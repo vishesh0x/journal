@@ -34,6 +34,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <div data-surface="app" className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <aside className="border-b border-border lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
         <div className="flex flex-col gap-3 px-5 py-4 lg:h-full lg:gap-6 lg:py-6">
           <div className="flex items-center justify-between">
@@ -65,7 +68,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0">{children}</div>
+      <main id="main" tabIndex={-1} className="min-w-0 outline-none">
+        {children}
+      </main>
     </div>
   );
 }
