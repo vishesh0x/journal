@@ -101,6 +101,18 @@ app.get("/llms.txt", async (c) => {
   });
 });
 
+// robots.txt: the static file plus a Sitemap line, which must be an absolute URL (so it cannot live in the static file).
+app.get("/robots.txt", async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  if (!res.ok) return res;
+  const base = (await res.text()).trimEnd();
+  const origin = new URL(c.req.url).origin;
+  return c.body(`${base}\n\nSitemap: ${origin}/sitemap.xml\n`, 200, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+  });
+});
+
 type PageMeta = { title: string; description: string; image: string | null };
 
 const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
