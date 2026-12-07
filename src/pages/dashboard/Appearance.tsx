@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, Eye, LayoutGrid, Loader, Moon, Palette, RotateCcw, Save, Sun, Type, Zap, type LucideIcon } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
@@ -132,7 +132,10 @@ export default function AppearancePage() {
   useEffect(() => {
     if (draft) previewAppearance(draft);
   }, [draft]);
-  useEffect(() => () => reapply(), [reapply]);
+  // A ref, so the cleanup runs on unmount only: a new reapply identity (settings refetched) must not wipe the preview.
+  const reapplyRef = useRef(reapply);
+  reapplyRef.current = reapply;
+  useEffect(() => () => reapplyRef.current(), []);
 
   const baseline = useMemo(() => (settings.data ? JSON.stringify([normalizeAppearance(settings.data.appearance, false), settings.data.theme_mode]) : ""), [settings.data]);
   const dirty = draft ? JSON.stringify([draft, themeMode]) !== baseline : false;
