@@ -131,7 +131,7 @@ export default function PostEditor() {
     if (form && !save.isPending) save.mutate({});
   }, [form, save]);
 
-  // Ctrl/Cmd+S saves; leaving with unsaved edits asks first.
+  // Ctrl/Cmd+S saves; closing the tab with unsaved edits asks first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -149,6 +149,38 @@ export default function PostEditor() {
       window.removeEventListener("beforeunload", onLeave);
     };
   }, [dirty, saveNow]);
+
+  // In-app navigation (BrowserRouter has no useBlocker): ask before an internal link or Back/Forward drops unsaved edits.
+  useEffect(() => {
+    if (!dirty) return;
+    const message = "You have unsaved changes. Leave without saving?";
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      if (!window.confirm(message)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const href = window.location.href;
+    const state = window.history.state;
+    const onPop = (e: PopStateEvent) => {
+      if (window.confirm(message)) return;
+      // Stop the router from seeing this move and put the address bar back.
+      e.stopImmediatePropagation();
+      window.history.pushState(state, "", href);
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPop, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPop, true);
+    };
+  }, [dirty]);
 
   if (!form)
     return (
