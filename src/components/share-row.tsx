@@ -32,6 +32,9 @@ export function ShareRow({ title }: { title: string }) {
       <span className="small" style={{ marginRight: 6 }}>
         Share
       </span>
+      <span role="status" className="visually-hidden">
+        {copied ? "Link copied" : ""}
+      </span>
       <button type="button" className="share-btn" onClick={copy}>
         <span ref={icon} style={{ display: "grid" }}>
           {copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}

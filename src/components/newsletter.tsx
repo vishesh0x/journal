@@ -35,13 +35,11 @@ export function Newsletter({ headline, blurb }: { headline: string; blurb: strin
             {state.kind === "busy" ? "Adding" : "Subscribe"} <ArrowRight size={16} className="nudge" aria-hidden="true" />
           </button>
         </div>
-        {state.message ? (
-          <p role="status" className={state.kind === "error" ? "notice" : "small"} style={state.kind === "error" ? undefined : { color: "var(--color-signal)", fontWeight: 600 }}>
-            {state.message}
-          </p>
-        ) : (
-          <p className="small">One email per new entry. Unsubscribe any time.</p>
-        )}
+        {/* always in the page, so screen readers announce the message when it fills in */}
+        <p role="status" className={state.message ? (state.kind === "error" ? "notice" : "small") : undefined} style={state.message && state.kind !== "error" ? { color: "var(--color-signal)", fontWeight: 600 } : undefined}>
+          {state.message}
+        </p>
+        {!state.message ? <p className="small">One email per new entry. Unsubscribe any time.</p> : null}
       </form>
     </section>
   );
