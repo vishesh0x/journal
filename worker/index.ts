@@ -90,10 +90,10 @@ app.get("/llms.txt", async (c) => {
   lines.push("## Posts", "");
   for (const p of posts) {
     const note = clean(p.subtitle || p.excerpt);
-    lines.push(`- [${clean(p.title)}](${origin}/posts/${p.slug})${note ? `: ${note}` : ""}`);
+    lines.push(`- [${clean(p.title)}](${origin}/posts/${encodeURIComponent(p.slug)})${note ? `: ${note}` : ""}`);
   }
   lines.push("", "## Pages", "", `- [About](${origin}/about)`);
-  for (const p of pages) lines.push(`- [${clean(p.title)}](${origin}${p.system_key ? `/${p.slug}` : `/p/${p.slug}`})`);
+  for (const p of pages) lines.push(`- [${clean(p.title)}](${origin}${p.system_key ? `/${encodeURIComponent(p.slug)}` : `/p/${encodeURIComponent(p.slug)}`})`);
   lines.push("", "## Feeds", "", `- [RSS](${origin}/rss.xml)`, `- [Sitemap](${origin}/sitemap.xml)`, "");
   return c.body(lines.join("\n"), 200, {
     "Content-Type": "text/markdown; charset=utf-8",

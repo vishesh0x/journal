@@ -4,8 +4,10 @@ import { cacheControl } from "../middleware/cache";
 
 const app = new Hono<AppEnv>();
 
-function escapeXml(value: string): string {
+// XML 1.0 cannot carry most control characters, even escaped, so they are dropped.
+export function escapeXml(value: string): string {
   return value
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -32,8 +34,8 @@ app.get("/rss.xml", cacheControl(300), async (c) => {
       (p) => `
     <item>
       <title>${escapeXml(p.title)}</title>
-      <link>${origin}/posts/${escapeXml(p.slug)}</link>
-      <guid>${origin}/posts/${escapeXml(p.slug)}</guid>
+      <link>${origin}/posts/${encodeURIComponent(p.slug)}</link>
+      <guid>${origin}/posts/${encodeURIComponent(p.slug)}</guid>
       <pubDate>${new Date(p.published_at).toUTCString()}</pubDate>
       ${p.excerpt ? `<description>${escapeXml(p.excerpt)}</description>` : ""}
     </item>`,
@@ -67,11 +69,11 @@ app.get("/sitemap.xml", cacheControl(300), async (c) => {
   const urls = [
     ...staticUrls.map((path) => `<url><loc>${origin}${path}</loc></url>`),
     ...posts.map(
-      (p) => `<url><loc>${origin}/posts/${escapeXml(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
+      (p) => `<url><loc>${origin}/posts/${encodeURIComponent(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
     ),
     ...pages.map(
       // built-in pages (privacy, terms) live at the root, as in llms.txt
-      (p) => `<url><loc>${origin}${p.system_key ? "/" : "/p/"}${escapeXml(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
+      (p) => `<url><loc>${origin}${p.system_key ? "/" : "/p/"}${encodeURIComponent(p.slug)}</loc><lastmod>${p.updated_at}</lastmod></url>`,
     ),
   ].join("");
 
