@@ -118,6 +118,7 @@ export default function PostEditor() {
       setError(null);
       setStatus("Saved");
       queryClient.invalidateQueries({ queryKey: ["admin-posts"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-post", id] });
       queryClient.invalidateQueries({ queryKey: ["overview"] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["post", next.slug] });
