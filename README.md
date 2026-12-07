@@ -17,14 +17,15 @@ There is one owner, one dashboard and no server to look after.
 
 **For you (dashboard at `/dashboard`)**
 
-- **Posts:** a Markdown editor with a toolbar, a live preview that matches the public page, publish dates (a future date schedules the post), pinning, search and sharing details, Ctrl/Cmd+S to save, and a warning before you leave with unsaved edits
+- **Posts:** a Markdown editor with a toolbar, a live preview that matches the public page, publish dates (a future date schedules the post), pinning, search and sharing details, Ctrl/Cmd+S to save, and a warning before you close the tab, follow a link or press Back with unsaved edits
 - **Images:** a library with upload, copy address, delete and "where is this used". Every image field lets you choose an existing image or upload a new one
 - **Pages**, **Topics**, **Subscribers** (with CSV export) and **Settings**
 - **Backup and restore:** one zip with everything (see below)
 
 **Writing features**
 
-- Syntax-highlighted code, with Paper Mono's real ligatures (`==`, `!=`, `=>`, `>=`) and a slashed zero
+- Syntax-highlighted code in the pack's mono font (Atkinson Hyperlegible Mono by default, Paper Mono in the Technical pack), with a slashed zero; contextual ligatures are switched on for fonts that have them
+- Maths with $inline$ and $$display$$ TeX, drawn with KaTeX
 - Mermaid diagrams in fenced blocks tagged `mermaid`, drawn only when they are about to be seen
 - Tables, task lists and footnotes (GitHub-flavoured Markdown)
 - One Enter is a new line; a blank line starts a new paragraph
@@ -43,7 +44,7 @@ There is one owner, one dashboard and no server to look after.
 | Markdown | unified, remark and rehype, sanitised before display |
 | Diagrams and icons | Mermaid, lucide-react |
 | Zip | fflate, in the browser |
-| Font | Paper Mono, self-hosted (SIL Open Font License 1.1, in `public/fonts`) |
+| Fonts | Fraunces, Inter and Atkinson Hyperlegible Mono from npm, served by the site; Paper Mono for the Technical pack only (SIL Open Font License 1.1, in `public/fonts`) |
 
 ## Quick start (local)
 
@@ -192,7 +193,7 @@ The look comes from three references (a monochrome broadsheet, a navy-on-fog fin
 
 - `src/tokens.css` holds every colour, size, radius and spacing value, for light and dark. Nothing below it uses a hard-coded colour.
 - `src/styles.css` holds the Hallmark stamp, the recorded waivers and the component classes (`.tile`, `.btn`, `.chip`, `.field`, `.row-2`, `.prose-journal`, `.panel`, and so on).
-- Paper Mono is used for body text, interface, code and headlines. There is no accent colour setting: colour comes from the tokens.
+- The default font packs use Fraunces for headlines, Inter for body text and interface, and Atkinson Hyperlegible Mono for code. Paper Mono is used only in the Technical pack. Colours, including the accent, come from the palette in Dashboard > Appearance (with optional light and dark overrides for paper, ink and accent) and reach the CSS as tokens.
 
 ## Project layout
 
@@ -202,14 +203,13 @@ worker/
   routes/               auth, posts, tags, pages, settings, subscribers, media, backup, overview, feed
   middleware/           auth (session check), security (headers, same-origin), cache
   lib/                  password, validate, throttle, svg and image checks, flags, content helpers
-  db/schema.ts          typed reference of the tables (migrations are plain SQL)
 migrations/             SQL files applied by wrangler, in order
 src/
   pages/                public pages; pages/dashboard holds the dashboard screens
   components/           shells, post cards, media picker, backup section, form pieces
   lib/                  API client, auth, markdown pipeline, image helpers, backup (zip) logic
   tokens.css, base.css, styles.css
-public/                 favicon, robots.txt, Paper Mono and its licence
+public/                 favicon, robots.txt, theme-boot.js, Paper Mono (Technical pack) and its licence
 wrangler.jsonc          Worker, bindings and settings
 ```
 
@@ -316,4 +316,4 @@ Markdown ends an HTML block at the first blank line and turns 4-space-indented l
 
 ## The site's icon
 
-`public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` are the default mark. Unless you upload a favicon in Settings, the tab icon is drawn from your site name's first letter in your accent colour, and the logo in the menu is the same letter in the display typeface. Upload a logo in Settings to replace the menu mark.
+`public/favicon.svg`, `favicon.ico` and `apple-touch-icon.png` are the default mark. Unless you upload a favicon in Settings, the tab icon is drawn from your site name's first letter in your accent colour, and the logo in the menu is the same letter in the display typeface. Upload a logo in Settings to replace the menu mark.
