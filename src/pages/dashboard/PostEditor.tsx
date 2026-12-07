@@ -109,12 +109,24 @@ export default function PostEditor() {
     mutationFn: (overrides: Partial<Draft> = {}) => {
       const next = { ...(form as Draft), ...overrides };
       const tags = tagIds;
-      return api.put(`/posts/admin/${id}`, { ...next, tagIds: tags }).then(() => ({ next, tags, overrides }));
+      return api
+        .put<{ slug: string; published_at: string | null; excerpt: string | null }>(`/posts/admin/${id}`, { ...next, tagIds: tags })
+        .then((r) => ({ next, tags, overrides, r }));
     },
-    onSuccess: ({ next, tags, overrides }) => {
+    onSuccess: ({ next, tags, overrides, r }) => {
+      // The server may clean the address, set the publish date and fill the excerpt: take those back.
+      const server = { slug: r.slug, published_at: r.published_at, excerpt: r.excerpt };
+      const confirmed: Draft = { ...next, ...server };
       // Only the fields this save changed (e.g. status) are applied: edits typed while it ran are kept.
-      setForm((prev) => (prev ? { ...prev, ...overrides } : next));
-      saved.current = JSON.stringify([next, tags]);
+      setForm((prev) => {
+        if (!prev) return confirmed;
+        const merged: Draft = { ...prev, ...overrides };
+        for (const k of ["slug", "published_at", "excerpt"] as const) {
+          if (prev[k] === next[k]) (merged as Record<string, unknown>)[k] = server[k];
+        }
+        return merged;
+      });
+      saved.current = JSON.stringify([confirmed, tags]);
       setError(null);
       setStatus("Saved");
       queryClient.invalidateQueries({ queryKey: ["admin-posts"] });
@@ -122,6 +134,7 @@ export default function PostEditor() {
       queryClient.invalidateQueries({ queryKey: ["overview"] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["post", next.slug] });
+      if (r.slug !== next.slug) queryClient.invalidateQueries({ queryKey: ["post", r.slug] });
       setTimeout(() => setStatus(null), 2500);
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Could not save."),
