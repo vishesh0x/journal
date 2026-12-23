@@ -161,8 +161,8 @@ export default function SiteLayout() {
             </Link>
 
             <nav aria-label="Main" className="nav-links">
-              {links.map((l, i) => (
-                <NavLink key={l.to} to={l.to} end={l.to === "/"} className={`nav-link hue-${BRIGHT[i % BRIGHT.length]}`}>
+              {links.map((l) => (
+                <NavLink key={l.to} to={l.to} end={l.to === "/"} className="nav-link">
                   <span>{l.label}</span>
                 </NavLink>
               ))}

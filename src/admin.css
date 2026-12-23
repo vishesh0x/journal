@@ -17,6 +17,19 @@
 .toggle-row input[type="checkbox"]:focus-visible, .switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .dash-side { --ua-knockout: var(--pop-coal); background: var(--pop-coal); overflow: auto; }
+/* each dashboard link has its own colour, which rises into it */
+.dash-side .hue-cobalt { --rise: var(--pop-cobalt); --rise-ink: var(--on-cobalt); }
+.dash-side .hue-mustard { --rise: var(--pop-mustard); --rise-ink: var(--on-mustard); }
+.dash-side .hue-orange { --rise: var(--pop-orange); --rise-ink: var(--on-orange); }
+.dash-side .hue-steel { --rise: var(--pop-steel); --rise-ink: var(--on-steel); }
+.dash-side .hue-forest { --rise: var(--pop-forest); --rise-ink: var(--on-forest); }
+.dash-side .nav-link { isolation: isolate; background: none; color: var(--on-coal); transition: color var(--dur-micro) ease; }
+.dash-side .nav-link::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--rise); transform: scaleY(0); transform-origin: 50% 100%; transition: transform var(--dur-short) var(--ease-out); }
+@media (hover: hover) { .dash-side .nav-link:hover { color: var(--rise-ink); } .dash-side .nav-link:hover::before { transform: none; } .dash-side .nav-icon:hover { color: var(--pop-mustard); } }
+.dash-side .nav-link[aria-current="page"] { color: var(--rise-ink); }
+.dash-side .nav-link[aria-current="page"]::before { transform: none; }
+.dash-side :focus-visible { outline-color: var(--pop-mustard); }
+.dash-side .nav-link[aria-current="page"]:focus-visible { outline-color: var(--rise-ink); }
 .dash-side .nav-icon-link { justify-content: flex-start; gap: var(--space-sm); min-block-size: 46px; padding-inline: 14px; border-radius: var(--radius-input); overflow: hidden; }
 .dash-side .nav-icon:last-child { margin-right: calc(var(--space-sm) * -1); }
 .brand-logo { height: 28px; width: auto; max-width: 64px; object-fit: contain; }

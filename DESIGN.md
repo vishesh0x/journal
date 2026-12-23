@@ -71,6 +71,7 @@ The stretching lives in `src/lib/elastic.ts` (sums, tested) and `src/components/
 
 - **Spacing:** 2, 4, 8, 12, 16, 24, 40, 64, 96, 144 px.
 - **Container:** 1280 px. Bands run the full width and their text lines up with the container.
+- **Menu:** a plain bar in the page colour. The current page is underlined; the colour belongs to the bands below it.
 - **Radii:** the owner chooses sharp, soft or round. Bands are always square.
 - **Long text** (posts, Privacy, Terms, your own pages) starts at the left edge, about 68 characters wide, with the contents list on the right. On phones the list folds away above the text.
 - **Footer:** four columns on wide screens. On phones, Explore and This site share a row and Topics takes the next one in two columns, so every heading and link sits on one of two left edges.
@@ -98,7 +99,7 @@ Few things move, and only as an answer to the reader.
 ## 6. Voice
 
 1. They are "posts" everywhere, in sentence case.
-2. Buttons say what happens: "Subscribe", "Browse the archive".
+2. Buttons say what happens: "Subscribe", "See all 4 posts".
 3. When something fails, say what to do next.
 
 ## 7. House rules

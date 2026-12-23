@@ -93,9 +93,9 @@ export default function Home() {
       <Elastic as="h1" className="hero" text={settings.tagline || settings.site_name} stripes />
       <div className="container hero-foot">
         {settings.description ? <p className="lead">{settings.description}</p> : null}
-        {appearance.show_archive ? (
+        {appearance.show_archive && data.total ? (
           <Link to="/archive" className="btn-ghost">
-            Browse the archive
+            {data.total === 1 ? "See the post" : `See all ${data.total} posts`}
           </Link>
         ) : null}
       </div>
