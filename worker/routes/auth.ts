@@ -5,7 +5,7 @@ import type { AppEnv } from "../types";
 import { DUMMY_HASH, hashPassword, needsRehash, verifyPassword } from "../lib/password";
 import { SESSION_ALG, sessionSecret } from "../lib/session-key";
 import { newId } from "../lib/content";
-import { SESSION_COOKIE, requireAuth } from "../middleware/auth";
+import { SESSION_COOKIE } from "../middleware/auth";
 import { EMAIL_RE, HttpError, readJson, safeEqual } from "../lib/validate";
 import { clear, clientIp, hit } from "../lib/throttle";
 
@@ -103,8 +103,9 @@ app.post("/logout", async (c) => {
   return c.json({ ok: true });
 });
 
-app.get("/me", requireAuth, async (c) => {
-  return c.json({ userId: c.get("userId"), isAdmin: c.get("isAdmin") });
+// Signed out is a normal answer here, not an error: a 401 would show up red in every visitor's console on /auth.
+app.get("/me", (c) => {
+  return c.json({ userId: c.get("userId") ?? null, isAdmin: c.get("isAdmin") ?? false });
 });
 
 // Lets the frontend know whether to show "Create the first admin account"

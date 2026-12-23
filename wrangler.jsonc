@@ -4,6 +4,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
 
   // Cloudflare creates a public preview URL (<version>-journal.<account>.workers.dev) for each
   // uploaded version. This site has no use for them, and each one would expose an unpublished

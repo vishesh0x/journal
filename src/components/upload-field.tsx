@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Images, Loader, RefreshCw, Trash2 } from "lucide-react";
+import { Images, Loader, RefreshCw, Trash2 } from "@/components/ui-icons";
 import { MediaPicker, useUploadMedia } from "@/components/media-picker";
 
 export function UploadField({

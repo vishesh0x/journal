@@ -25,7 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function refresh() {
     setBusy(true);
     try {
-      const me = await api.get<{ userId: string; isAdmin: boolean }>("/auth/me");
+      const me = await api.get<{ userId: string | null; isAdmin: boolean }>("/auth/me");
+      if (!me.userId) throw new Error("signed out");
       setIsAuthenticated(true);
       setIsAdmin(me.isAdmin);
       setNeedsBootstrap(false);

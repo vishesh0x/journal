@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Images, Loader, Upload, X } from "lucide-react";
+import { ImagePlus, Images, Loader, Upload, X } from "@/components/ui-icons";
 import { api } from "@/lib/api";
 import { useResizing } from "@/lib/use-resizing";
 import { optimizedImageUrl } from "@shared/image";
@@ -56,7 +56,7 @@ export function DropArea({ onFiles, busy, multiple = false }: { onFiles: (files:
       }}
     >
       <div className="px-4 py-8 text-center">
-        <span className="inline-flex items-center gap-2 font-bold">
+        <span className="flex flex-col items-center gap-2 font-bold sm:flex-row sm:justify-center">
           {busy ? <Loader size={22} aria-hidden="true" /> : <Upload size={22} aria-hidden="true" />}
           {busy ? "Uploading" : "Drop images here or click to choose"}
         </span>

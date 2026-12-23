@@ -1,6 +1,7 @@
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "@/components/ui-icons";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorState } from "@/components/error-state";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Field, PageHead, TextArea } from "@/components/dash";
 import { api, type Tag } from "@/lib/api";
@@ -78,6 +79,12 @@ export default function TagsManager() {
     onSuccess: invalidate,
   });
 
+  if (tags.isError && !tags.data)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => tags.refetch()} />
+      </DashboardShell>
+    );
   return (
     <DashboardShell>
       <div className="dash-main narrow">
@@ -114,7 +121,9 @@ export default function TagsManager() {
         ) : null}
 
         <div className="panel">
-          {(tags.data ?? []).length === 0 ? (
+          {!tags.data ? (
+            <p className="panel-empty">Loading…</p>
+          ) : tags.data.length === 0 ? (
             <p className="panel-empty">No topics yet.</p>
           ) : (
             (tags.data ?? []).map((tag) => (

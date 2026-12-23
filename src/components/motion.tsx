@@ -1,53 +1,10 @@
 import { createPortal } from "react-dom";
-import { createElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { animate, createAnimatable, onScroll, stagger, utils } from "animejs";
-import { ArrowUp } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { animate, createAnimatable, onScroll } from "animejs";
+import { ArrowUp } from "@/components/ui-icons";
 import { useAppearance } from "@/lib/appearance";
-import arrowUpAnim from "react-useanimations/lib/arrowUp";
-import { AnimatedHost } from "@/components/animated-icon";
 
 const finePointer = () => typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-/* ------------------------------------------------------------------ headline: words rise out of a clip */
-
-export function SplitText({ text, as = "h1", className, delay = 0 }: { text: string; as?: "h1" | "h2" | "p"; className?: string; delay?: number }) {
-  const ref = useRef<HTMLElement>(null);
-  const { motion } = useAppearance();
-  const on = motion("anim_hero_text");
-
-  useLayoutEffect(() => {
-    const words = ref.current?.querySelectorAll<HTMLElement>("[data-word]");
-    if (!on || !words?.length) return;
-    // 135%: far enough to stay hidden below the extra room the clip box has for descenders (site.css)
-    utils.set(words, { translateY: "135%" });
-    const anim = animate(words, { translateY: ["135%", "0%"], duration: 1100, ease: "outExpo", delay: stagger(70, { start: delay }) });
-    return () => {
-      anim.revert();
-    };
-  }, [on, text, delay]);
-
-  if (!on) return createElement(as, { className }, text);
-  // Words are wrapped here rather than by anime's splitText, which measured every word's position in turn
-  // (a forced layout per word). Screen readers get the plain sentence; the moving copy is hidden from them.
-  return createElement(
-    as,
-    { ref, className },
-    <span className="visually-hidden">{text}</span>,
-    <span aria-hidden="true">
-      {text.split(/(\s+)/).map((part, i) =>
-        /^\s+$/.test(part) || !part ? (
-          part
-        ) : (
-          <span key={i} style={{ display: "inline-block", overflow: "clip" }}>
-            <span data-word="" style={{ display: "inline-block" }}>
-              {part}
-            </span>
-          </span>
-        ),
-      )}
-    </span>,
-  );
-}
 
 /* ------------------------------------------------------------------ scroll reveal: anything marked data-reveal */
 
@@ -77,8 +34,8 @@ export function RevealManager() {
             // so the first content a reader sees (and the browser measures as the largest paint) is never hidden.
             if (kind !== "fade") {
               animate(el, {
-                ...(kind === "scale" ? { scale: [0.97, 1] } : { translateY: [16, 0] }),
-                duration: 800,
+                ...(kind === "scale" ? { scale: [0.97, 1] } : { translateY: [12, 0] }),
+                duration: 480,
                 ease: "outExpo",
                 onComplete: () => {
                   el.style.removeProperty("transform");
@@ -91,9 +48,9 @@ export function RevealManager() {
           el.style.opacity = "0";
           animate(el, {
             opacity: [0, 1],
-            ...(kind === "fade" ? {} : kind === "scale" ? { scale: [0.94, 1] } : { translateY: [32, 0] }),
-            duration: 1000,
-            delay: i++ * 80,
+            ...(kind === "fade" ? {} : kind === "scale" ? { scale: [0.96, 1] } : { translateY: [16, 0] }),
+            duration: 480,
+            delay: i++ * 60,
             ease: "outExpo",
             onComplete: () => {
               el.style.removeProperty("transform");
@@ -261,8 +218,8 @@ export function MagneticFx() {
       current = el;
       const b = el.getBoundingClientRect();
       get(el)
-        .x((e.clientX - (b.left + b.width / 2)) * 0.28)
-        .y((e.clientY - (b.top + b.height / 2)) * 0.28);
+        .x((e.clientX - (b.left + b.width / 2)) * 0.14)
+        .y((e.clientY - (b.top + b.height / 2)) * 0.14);
     };
     addEventListener("pointermove", move, { passive: true });
     document.addEventListener("pointerleave", release);
@@ -275,7 +232,7 @@ export function MagneticFx() {
   return null;
 }
 
-/* ------------------------------------------------------------------ reading progress, parallax, counters */
+/* ------------------------------------------------------------------ reading progress */
 
 /**
  * onScroll measures its target once, when it is created. Articles change height afterwards (diagrams render,
@@ -337,51 +294,6 @@ export function ReadingProgress({ target }: { target: RefObject<HTMLElement | nu
   return createPortal(<div ref={bar} className="progress-bar" role="presentation" />, document.body);
 }
 
-/** Slides the cover image slightly against the scroll. */
-export function useParallax(container: RefObject<HTMLElement | null>, enabled: boolean, key?: unknown) {
-  useEffect(() => {
-    const host = container.current;
-    const media = host?.querySelector<HTMLElement>(":scope > img, :scope > svg");
-    if (!enabled || !host || !media) return;
-    return afterPaint(() => {
-      const observer = onScroll({ target: host, enter: "bottom top", leave: "top bottom", sync: true });
-      const anim = animate(media, { translateY: ["-3.5%", "3.5%"], ease: "linear", autoplay: observer });
-      const stop = keepMeasured(host, observer);
-      return () => {
-        stop();
-        anim.revert();
-      };
-    });
-  }, [container, enabled, key]);
-}
-
-/** A number that counts up to its value when it first appears. */
-export function Counter({ value }: { value: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const { motion } = useAppearance();
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!motion()) {
-      el.textContent = String(value);
-      return;
-    }
-    const o = { n: 0 };
-    const anim = animate(o, {
-      n: value,
-      duration: 1200,
-      ease: "outExpo",
-      onUpdate: () => {
-        el.textContent = String(Math.round(o.n));
-      },
-    });
-    return () => {
-      anim.revert();
-    };
-  }, [value, motion]);
-  return <span ref={ref}>{value}</span>;
-}
-
 /* ------------------------------------------------------------------ back to top */
 
 export function scrollToTop(smooth: boolean) {
@@ -398,19 +310,16 @@ export function BackToTop() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     // no read at mount: pages open at the top, and reading scrollY right after React's commit forced a layout
-    const onScroll_ = () => setShow(scrollY > 700);
+    // not over the footer, which has its own "Back to top" and links this button would cover
+    const onScroll_ = () => setShow(scrollY > 700 && (document.querySelector(".site-footer")?.getBoundingClientRect().top ?? Infinity) > innerHeight);
     addEventListener("scroll", onScroll_, { passive: true });
     return () => removeEventListener("scroll", onScroll_);
   }, []);
   const go = useCallback(() => scrollToTop(motion()), [motion]);
   if (!appearance.back_to_top) return null;
   return (
-    <AnimatedHost animation={arrowUpAnim} fallback={ArrowUp} size={22} as={(events, icon) => (
-      <button type="button" {...events} className={`to-top${show ? " is-visible" : ""}`} onClick={go} aria-label="Back to top" aria-hidden={show ? undefined : true} tabIndex={show ? 0 : -1}>
-        {icon}
-      </button>
-    )}>
-      {null}
-    </AnimatedHost>
+    <button type="button" className={`to-top${show ? " is-visible" : ""}`} onClick={go} aria-label="Back to top" aria-hidden={show ? undefined : true} tabIndex={show ? 0 : -1}>
+      <ArrowUp size={22} aria-hidden="true" />
+    </button>
   );
 }

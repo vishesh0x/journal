@@ -1,8 +1,9 @@
-import { Mail } from "lucide-react";
+import { Mail } from "@/components/ui-icons";
 import { MarkdownContent } from "@/components/markdown-content";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/skeletons";
-import { SplitText } from "@/components/motion";
+import { Banner } from "@/components/elastic";
+import { Stamp } from "@/components/stamp";
 import { useAppearance } from "@/lib/appearance";
 import { BrandIcon } from "@/lib/icons";
 import { decodeEmail } from "@/lib/obfuscate";
@@ -23,11 +24,12 @@ export default function About() {
   const socials = SOCIAL_PLATFORMS.filter((k) => settings.social_links?.[k] && k !== "website");
 
   return (
-    <div className="container">
-      <header className="page-head">
+    <>
+      <Banner text={settings.author_name || "About"} hue="orange" />
+      <div className="container">
+      <div className="about-head">
         <div className="flex flex-col gap-6">
-          <SplitText as="h1" className="display" text={settings.author_name} />
-          {settings.author_bio ? <p className="lead">{settings.author_bio}</p> : null}
+          {settings.author_bio || settings.tagline ? <p className="lead">{settings.author_bio || settings.tagline}</p> : null}
           <div className="social-row">
             {socials.map((key) => {
               const raw = settings.social_links[key]!;
@@ -40,26 +42,18 @@ export default function About() {
               );
             })}
           </div>
+          {/* hidden while it is empty or still the starter text, which readers would see as an unfinished page */}
+          {settings.about_markdown?.trim() && !settings.about_markdown.includes("Write something about yourself here") ? <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" /> : null}
         </div>
         {settings.author_avatar_url ? (
-          <img
-            src={optimizedImageUrl(settings.author_avatar_url, { width: 720 }, settings.image_resizing_enabled) ?? undefined}
-            alt={settings.author_name}
-            className="portrait"
-            style={{ maxWidth: "26rem", justifySelf: "end" }}
-            data-reveal="scale"
-          />
+          <div className="author-pic">
+            <Stamp>
+              <img src={optimizedImageUrl(settings.author_avatar_url, { width: 720 }, settings.image_resizing_enabled) ?? undefined} alt={settings.author_name} />
+            </Stamp>
+          </div>
         ) : null}
-      </header>
-      {/* hidden while it is empty or still the starter text, which readers would see as an unfinished page */}
-      {settings.about_markdown?.trim() && !settings.about_markdown.includes("Write something about yourself here") ? (
-        <div className="band row-2">
-          <h2 className="h-section sticky-head">
-            The longer version
-          </h2>
-          <MarkdownContent markdown={settings.about_markdown} className="max-w-[68ch]" />
-        </div>
-      ) : null}
-    </div>
+      </div>
+      </div>
+    </>
   );
 }

@@ -1,22 +1,25 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { animate } from "animejs";
-import menuAnim from "react-useanimations/lib/menu";
 import rssAnim from "react-useanimations/lib/rss";
-import { AnimatedHost, AnimatedIcon } from "@/components/animated-icon";
+import { AnimatedHost } from "@/components/animated-icon";
 import { PageErrorBoundary } from "@/components/error-state";
-import { ArrowUpRight, FileText, Globe, Library, Mail, Menu, Newspaper, Rss, Search as SearchIcon, User, X } from "lucide-react";
+import { ArrowUp, Globe, Mail, Menu, Rss, Search as SearchIcon, X } from "@/components/ui-icons";
 import { api, SOCIAL_PLATFORMS, type StaticPageSummary, type Tag } from "@/lib/api";
 import { useAppearance } from "@/lib/appearance";
-import { BrandIcon, TopicIcon } from "@/lib/icons";
+import { BrandIcon } from "@/lib/icons";
 import { decodeEmail } from "@/lib/obfuscate";
 import { optimizedImageUrl } from "@shared/image";
 import { BrandMark, brandFaviconHref } from "./brand-mark";
 import { PageSkeleton } from "./skeletons";
 import { ThemeToggle } from "./theme-toggle";
+import { Blot } from "./blot";
+import { Elastic } from "./elastic";
+import { BRIGHT } from "@/lib/hues";
 import { BackToTop, Cursor, MagneticFx, RevealManager, scrollToTop } from "./motion";
 
+/** The bar is coal, so its links leave that colour out. */
 const SOCIAL_LABELS: Record<string, string> = {
   twitter: "X / Twitter",
   github: "GitHub",
@@ -34,14 +37,15 @@ export function pagePath(slug: string) {
 }
 
 function SocialGlyph({ name, size = 18 }: { name: string; size?: number }) {
-  if (name === "email") return <Mail size={size} strokeWidth={1.75} aria-hidden="true" />;
-  if (name === "website") return <Globe size={size} strokeWidth={1.75} aria-hidden="true" />;
+  if (name === "email") return <Mail size={size + 4} strokeWidth={1.75} aria-hidden="true" />;
+  if (name === "website") return <Globe size={size + 4} strokeWidth={1.75} aria-hidden="true" />;
   return <BrandIcon name={name} size={size} />;
 }
 
 
 export default function SiteLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  const header = useRef<HTMLElement>(null);
   const { pathname, hash } = useLocation();
   const { settings, appearance, motion } = useAppearance();
   const main = useRef<HTMLElement>(null);
@@ -93,58 +97,37 @@ export default function SiteLayout() {
     });
   }, [settings?.analytics_script]);
 
-  // Escape closes the open menu and puts focus back on its button
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setMenuOpen(false);
-      document.querySelector<HTMLButtonElement>(".nav-menu-btn")?.focus();
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [menuOpen]);
-
   // every route change: close the menu, return to the top, and let the new page rise in
   useEffect(() => {
-    setMenuOpen(false);
+    menu.current?.close();
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
     if (!hash) scrollToTop(false);
     if (main.current && motion("anim_page_transitions")) {
-      animate(main.current, { opacity: [0, 1], translateY: [28, 0], duration: 800, ease: "outExpo", onComplete: () => main.current?.style.removeProperty("transform") });
+      animate(main.current, { opacity: [0, 1], translateY: [12, 0], duration: 320, ease: "outExpo", onComplete: () => main.current?.style.removeProperty("transform") });
     }
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const closeMenu = () => setMenuOpen(false);
-  const navItems = (
-    <>
-      <NavLink to="/" end className="nav-link" onClick={closeMenu}>
-        <Newspaper size={16} strokeWidth={1.75} aria-hidden="true" /> Writing
-      </NavLink>
-      {appearance.show_archive ? (
-        <NavLink to="/archive" className="nav-link" onClick={closeMenu}>
-          <Library size={16} strokeWidth={1.75} aria-hidden="true" /> Archive
-        </NavLink>
-      ) : null}
-      <NavLink to="/about" className="nav-link" onClick={closeMenu}>
-        <User size={16} strokeWidth={1.75} aria-hidden="true" /> About
-      </NavLink>
-      {navPages.map((page) => (
-        <NavLink key={page.id} to={pagePath(page.slug)} className="nav-link" onClick={closeMenu}>
-          <FileText size={16} strokeWidth={1.75} aria-hidden="true" /> {page.title}
-        </NavLink>
-      ))}
-      {appearance.show_search ? (
-        <NavLink to="/search" className="nav-link nav-icon-link" onClick={closeMenu} aria-label="Search">
-          <SearchIcon size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span className="nav-label-mobile">Search</span>
-        </NavLink>
-      ) : null}
-    </>
-  );
+  // The bar steps aside while someone reads down and comes back as soon as they scroll up or tab into it.
+  useEffect(() => {
+    let last = scrollY;
+    const onScroll = () => {
+      if (Math.abs(scrollY - last) < 6) return;
+      header.current?.toggleAttribute("data-away", scrollY > last && scrollY > 240 && !header.current.contains(document.activeElement));
+      last = scrollY;
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
+
+  const links = [
+    { to: "/", label: "Posts" },
+    ...(appearance.show_archive ? [{ to: "/archive", label: "Archive" }] : []),
+    { to: "/about", label: "About" },
+    ...navPages.map((page) => ({ to: pagePath(page.slug), label: page.title })),
+  ];
 
   const siteName = settings?.site_name ?? "Journal";
   const socials = SOCIAL_PLATFORMS.filter((key) => settings?.social_links?.[key]);
@@ -155,7 +138,7 @@ export default function SiteLayout() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="site-header">
+      <header ref={header} className="site-header">
         <div className="container">
           <div className="nav">
             <Link to="/" className="nav-brand wordmark" aria-label={siteName}>
@@ -178,25 +161,42 @@ export default function SiteLayout() {
             </Link>
 
             <nav aria-label="Main" className="nav-links">
-              {navItems}
+              {links.map((l, i) => (
+                <NavLink key={l.to} to={l.to} end={l.to === "/"} className={`nav-link hue-${BRIGHT[i % BRIGHT.length]}`}>
+                  <span>{l.label}</span>
+                </NavLink>
+              ))}
             </nav>
 
             <div className="nav-end">
+              {appearance.show_search ? (
+                <NavLink to="/search" className="nav-icon" aria-label="Search" title="Search">
+                  <SearchIcon size={20} aria-hidden="true" />
+                </NavLink>
+              ) : null}
               <ThemeToggle />
-              <button type="button" className="nav-btn nav-menu-btn nav-icon" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
-                <AnimatedIcon animation={menuAnim} fallback={menuOpen ? X : Menu} active={menuOpen} size={20} />
-                <span className="visually-hidden">{menuOpen ? "Close menu" : "Open menu"}</span>
+              <button type="button" className="nav-icon nav-menu-btn" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+                <Menu size={22} aria-hidden="true" />
+                <span className="visually-hidden">Open menu</span>
               </button>
             </div>
           </div>
-
-          {menuOpen ? (
-            <nav id="mobile-menu" aria-label="Mobile" className="nav-panel">
-              {navItems}
-            </nav>
-          ) : null}
         </div>
       </header>
+
+      {/* a native dialog: it keeps focus inside, closes on Escape and gives focus back to the button */}
+      <dialog ref={menu} className="menu" aria-label="Menu">
+        <button type="button" className="menu-close" onClick={() => menu.current?.close()}>
+          <X size={22} aria-hidden="true" /> Close
+        </button>
+        <nav aria-label="Mobile" className="menu-links">
+          {[...links, ...(appearance.show_search ? [{ to: "/search", label: "Search" }] : [])].map((l, i) => (
+            <NavLink key={l.to} to={l.to} end={l.to === "/"} className={`fold hue-${BRIGHT[i % BRIGHT.length]}`} onClick={() => menu.current?.close()}>
+              <Elastic text={l.label} />
+            </NavLink>
+          ))}
+        </nav>
+      </dialog>
 
       <main id="main" ref={main} className="page-main flex-1">
         <PageErrorBoundary resetKey={pathname}>
@@ -206,77 +206,69 @@ export default function SiteLayout() {
         </PageErrorBoundary>
       </main>
 
-      <footer className="site-footer">
-        <div className="container">
-          <p className="foot-mast" aria-hidden="true">
-            {siteName}
-          </p>
-          <div className="foot-grid">
-            <div className="flex flex-col gap-5">
-              {settings?.description || settings?.tagline ? <p className="muted max-w-sm">{settings?.description || settings?.tagline}</p> : null}
-              {socials.length ? (
-                <div className="social-row">
-                  {socials.map((key) => {
-                    const raw = settings!.social_links[key]!;
-                    const value = key === "email" ? decodeEmail(raw) : raw;
-                    const href = key === "email" ? (value.startsWith("mailto:") ? value : `mailto:${value}`) : value;
-                    return (
-                      <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="social-btn" aria-label={SOCIAL_LABELS[key] ?? key} title={SOCIAL_LABELS[key] ?? key}>
-                        <SocialGlyph name={key} />
-                      </a>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-            <div className="foot-col">
-              <span className="eyebrow">Explore</span>
-              <Link to="/">
-                <Newspaper size={15} aria-hidden="true" /> Writing
-              </Link>
-              {appearance.show_archive ? (
-                <Link to="/archive">
-                  <Library size={15} aria-hidden="true" /> Archive
-                </Link>
-              ) : null}
-              {appearance.show_search ? (
-                <Link to="/search">
-                  <SearchIcon size={15} aria-hidden="true" /> Search
-                </Link>
-              ) : null}
-              <Link to="/about">
-                <User size={15} aria-hidden="true" /> About
-              </Link>
-              {appearance.show_rss ? (
-                <AnimatedHost animation={rssAnim} fallback={Rss} size={15} as={(events, icon, label) => <a href="/rss.xml" {...events}>{icon} {label}</a>}>
-                  RSS feed
-                </AnimatedHost>
-              ) : null}
-            </div>
-            <div className="foot-col">
-              <span className="eyebrow">Topics</span>
-              {topics.length ? (
-                topics.map((t) => (
-                  <Link key={t.id} to={`/tags/${t.slug}`}>
-                    <TopicIcon icon={t.icon} name={t.name} size={15} /> {t.name}
+      <footer className="site-footer tone-invert">
+        <div>
+          <div className="container">
+            <Blot mood="sleepy" />
+            <Elastic as="p" className="foot-name" text={siteName} />
+            <div className="foot-cols">
+              <div className="foot-about">
+                {settings?.description || settings?.tagline ? <p className="muted">{settings?.description || settings?.tagline}</p> : null}
+                {socials.length ? (
+                  <div className="social-row">
+                    {socials.map((key) => {
+                      const raw = settings!.social_links[key]!;
+                      const value = key === "email" ? decodeEmail(raw) : raw;
+                      const href = key === "email" ? (value.startsWith("mailto:") ? value : `mailto:${value}`) : value;
+                      return (
+                        <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="social-btn" aria-label={SOCIAL_LABELS[key] ?? key} title={SOCIAL_LABELS[key] ?? key}>
+                          <SocialGlyph name={key} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+              <nav className="foot-col" aria-label="Explore">
+                <p className="foot-h">Explore</p>
+                <Link to="/">Posts</Link>
+                {appearance.show_archive ? <Link to="/archive">Archive</Link> : null}
+                {appearance.show_search ? <Link to="/search">Search</Link> : null}
+                <Link to="/about">About</Link>
+              </nav>
+              <nav className="foot-col" aria-label="This site">
+                <p className="foot-h">This site</p>
+                <Link to="/colophon">How it’s built</Link>
+                {appearance.show_rss ? (
+                  <AnimatedHost animation={rssAnim} fallback={Rss} size={16} as={(events, icon, label) => <a href="/rss.xml" {...events}>{label} {icon}</a>}>
+                    RSS feed
+                  </AnimatedHost>
+                ) : null}
+                {footerPages.map((page) => (
+                  <Link key={page.id} to={pagePath(page.slug)}>
+                    {page.title}
                   </Link>
-                ))
-              ) : (
-                <span className="small">No topics yet</span>
-              )}
+                ))}
+              </nav>
+              {topics.length ? (
+                <nav className="foot-col foot-topics" aria-label="Topics">
+                  <p className="foot-h">Topics</p>
+                  {topics.map((t) => (
+                    <Link key={t.id} to={`/tags/${t.slug}`}>
+                      {t.name}
+                    </Link>
+                  ))}
+                </nav>
+              ) : null}
             </div>
-            <div className="foot-col">
-              <span className="eyebrow">Fine print</span>
-              {footerPages.map((page) => (
-                <Link key={page.id} to={pagePath(page.slug)}>
-                  <ArrowUpRight size={15} aria-hidden="true" /> {page.title}
-                </Link>
-              ))}
-              {!footerPages.length ? <span className="small">Nothing here</span> : null}
+            <div className="foot-end">
+              <p>{settings?.footer_text || `© ${new Date().getFullYear()} ${settings?.author_name || settings?.site_name || "Journal"}`}</p>
+              {appearance.back_to_top ? (
+                <button type="button" className="text-link inline-flex items-center gap-2" onClick={() => scrollToTop(motion())}>
+                  <ArrowUp size={16} aria-hidden="true" /> Back to top
+                </button>
+              ) : null}
             </div>
-          </div>
-          <div className="foot-end">
-            <p className="small">{settings?.footer_text || `© ${new Date().getFullYear()} ${settings?.author_name || settings?.site_name || "Journal"}`}</p>
           </div>
         </div>
       </footer>

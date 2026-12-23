@@ -1,9 +1,12 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { MarkdownContent } from "@/components/markdown-content";
+import { ReadingLayout } from "@/components/reading-layout";
+import { Banner } from "@/components/elastic";
+import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/skeletons";
+import NotFound from "@/pages/NotFound";
 import { useDocumentMeta } from "@/lib/head";
-import { api, type StaticPageFull } from "@/lib/api";
+import { api, isMissing, type StaticPageFull } from "@/lib/api";
 
 function StaticPageBody({ page }: { page: StaticPageFull }) {
   useDocumentMeta({
@@ -13,56 +16,30 @@ function StaticPageBody({ page }: { page: StaticPageFull }) {
   });
 
   return (
-    <>
-      <article className="container">
-        <header className="row-2 hero-row" style={{ paddingBottom: "var(--space-xl)" }}>
-          <h1 className="display">{page.title}</h1>
-          {page.subtitle ? <p className="lead">{page.subtitle}</p> : null}
-        </header>
-
-        <div className="band row-2">
-          <p className="small sticky-head">
-            Updated {new Date(page.updated_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-          </p>
-          <div style={{ maxWidth: "68ch" }}>
-            <MarkdownContent markdown={page.content_md} />
-          </div>
-        </div>
-      </article>
-    </>
-  );
-}
-
-function StaticPageMissing() {
-  useDocumentMeta({ title: "Not found", noindex: true });
-  return (
-    <div className="container">
-      <div className="tile tone-a flex max-w-2xl flex-col gap-5">
-        <h1 className="h-section">This page doesn’t exist</h1>
-        <Link to="/" className="btn self-start">
-          Back home
-        </Link>
+    <article>
+      <Banner text={page.title}>
+        {page.subtitle ? <p className="lead">{page.subtitle}</p> : null}
+        <p className="small">Updated {new Date(page.updated_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
+      </Banner>
+      <div className="container">
+        <ReadingLayout markdown={page.content_md} />
       </div>
-    </div>
+    </article>
   );
 }
 
 function StaticPageBySlug({ slug }: { slug: string }) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["page", slug],
     queryFn: () => api.get<StaticPageFull>(`/pages/by-slug/${slug}`),
-    retry: false,
   });
 
   if (isLoading) {
-    return (
-      <>
-        <PageSkeleton />
-      </>
-    );
+    return <PageSkeleton />;
   }
 
-  if (error || !data) return <StaticPageMissing />;
+  if (error && !isMissing(error)) return <ErrorState onRetry={() => refetch()} />;
+  if (!data) return <NotFound />;
 
   return <StaticPageBody page={data} />;
 }

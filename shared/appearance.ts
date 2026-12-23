@@ -6,6 +6,12 @@ export type Mode = { bg: string; ink: string; accent: string };
 export type PaletteDef = { label: string; note: string; light: Mode; dark: Mode };
 
 export const PALETTES = {
+  concertina: {
+    label: "Concertina",
+    note: "Poster colours on cool white: cobalt, mustard, orange, forest, steel, coal.",
+    light: { bg: "#f2f4f3", ink: "#14181b", accent: "#1f3fd6" },
+    dark: { bg: "#0f1316", ink: "#eef1f0", accent: "#f5b700" },
+  },
   ember: {
     label: "Ember",
     note: "Bone paper, warm graphite, one orange spark.",
@@ -42,24 +48,30 @@ export type PaletteKey = keyof typeof PALETTES;
 
 export const ENUMS = {
   palette: Object.keys(PALETTES) as PaletteKey[],
-  font_pack: ["editorial", "literary", "technical"] as const,
+  font_pack: ["concertina", "editorial", "literary", "technical"] as const,
   radius: ["sharp", "soft", "round"] as const,
   nav_style: ["floating", "bar"] as const,
   home_layout: ["magazine", "grid", "list"] as const,
+  design: ["concertina"] as const,
 };
 
+/** Choices that belong to a design. A look saved for an earlier design is set aside until the owner picks again. */
+const LOOK_KEYS = ["palette", "light_bg", "light_ink", "light_accent", "dark_bg", "dark_ink", "dark_accent", "font_pack", "radius", "nav_style", "home_layout", "grain", "anim_cursor"];
+
 export const DEFAULT_APPEARANCE = {
+  // which design the look below was chosen for; written on every save
+  design: "concertina" as (typeof ENUMS.design)[number],
   // look
-  palette: "ember" as PaletteKey,
+  palette: "concertina" as PaletteKey,
   light_bg: "",
   light_ink: "",
   light_accent: "",
   dark_bg: "",
   dark_ink: "",
   dark_accent: "",
-  font_pack: "editorial" as (typeof ENUMS.font_pack)[number],
+  font_pack: "concertina" as (typeof ENUMS.font_pack)[number],
   radius: "soft" as (typeof ENUMS.radius)[number],
-  nav_style: "floating" as (typeof ENUMS.nav_style)[number],
+  nav_style: "bar" as (typeof ENUMS.nav_style)[number],
   home_layout: "magazine" as (typeof ENUMS.home_layout)[number],
   grain: false,
   // visitors
@@ -106,8 +118,9 @@ export function normalizeAppearance(input: unknown, strict = false): Appearance 
   if (strict && !isObject) throw new Error("Appearance settings must be an object.");
   const src: Record<string, unknown> = isObject ? (input as Record<string, unknown>) : {};
   const out: Record<string, unknown> = { ...DEFAULT_APPEARANCE };
+  const currentDesign = src.design === DEFAULT_APPEARANCE.design;
   for (const key of Object.keys(DEFAULT_APPEARANCE) as AppearanceKey[]) {
-    if (!(key in src)) continue;
+    if (!(key in src) || key === "design" || (!currentDesign && LOOK_KEYS.includes(key))) continue;
     const value = src[key];
     const fallback = DEFAULT_APPEARANCE[key];
     if (typeof fallback === "boolean") {
@@ -129,7 +142,7 @@ export function normalizeAppearance(input: unknown, strict = false): Appearance 
 
 /** The three colours of each mode after the owner's overrides are applied to the palette. */
 export function resolveColors(a: Appearance): { light: Mode; dark: Mode } {
-  const base = PALETTES[a.palette] ?? PALETTES.ember;
+  const base = PALETTES[a.palette] ?? PALETTES.concertina;
   return {
     light: { bg: a.light_bg || base.light.bg, ink: a.light_ink || base.light.ink, accent: a.light_accent || base.light.accent },
     dark: { bg: a.dark_bg || base.dark.bg, ink: a.dark_ink || base.dark.ink, accent: a.dark_accent || base.dark.accent },

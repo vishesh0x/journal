@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, Download, Loader, ShieldAlert, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Download, Loader, ShieldAlert, Upload } from "@/components/ui-icons";
 import { Field, Icon, Toggle } from "@/components/dash";
 import { backupName, buildBackup, download, parseBackup, restoreBackup, type ParsedBackup } from "@/lib/backup";
 

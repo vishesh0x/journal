@@ -131,5 +131,19 @@ export function MarkdownContent({ markdown, className = "" }: { markdown: string
     };
   }, [html, look]);
 
+  // Boxes that scroll sideways must be reachable with the keyboard. Drawing a diagram changes the height, so this reruns.
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const ro = new ResizeObserver(() => {
+      for (const box of root.querySelectorAll<HTMLElement>("pre, pre > code, table, .mermaid-figure, .katex-display")) {
+        if (box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).overflowX === "auto") box.tabIndex = 0;
+        else box.removeAttribute("tabindex");
+      }
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [html]);
+
   return <div ref={ref} className={`prose-journal ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }

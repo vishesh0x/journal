@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { PostCard } from "@/components/post-card";
 import { PostListSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/error-state";
-import { SplitText } from "@/components/motion";
+import { Banner } from "@/components/elastic";
+import { Blot } from "@/components/blot";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useDocumentMeta } from "@/lib/head";
 import { api, type PostSummary } from "@/lib/api";
@@ -28,32 +29,37 @@ export default function Search() {
   const total = query.data?.posts.length ?? 0;
 
   return (
-    <div className="container">
-      <header className="page-head">
-        <div>
-          <SplitText as="h1" className="display" text="Find something to read" />
-        </div>
+    <>
+      <Banner text="Search the journal" hue="steel">
         <form onSubmit={onSubmit} role="search">
           <label htmlFor="site-search" className="visually-hidden">
             Search posts
           </label>
-          <input id="site-search" autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder="Search posts…" className="field field-lg" />
+          <input id="site-search" autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder="Search posts" className="field field-lg" />
         </form>
-      </header>
+      </Banner>
+      <div className="container">
 
       {debouncedQuery.trim().length === 0 ? (
-        <p className="band muted">Start typing to search titles and post content.</p>
+        <div className="empty">
+          <Blot whole />
+          <p>Type a word to search post titles and text.</p>
+        </div>
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : query.isLoading ? (
         <PostListSkeleton count={3} />
       ) : query.data && total === 0 ? (
-        <p className="band muted">No posts match “{debouncedQuery}”.</p>
+        <div className="empty">
+          <Blot whole mood="worry" />
+          <p>No posts match “{debouncedQuery}”. Try a shorter or more general word.</p>
+        </div>
       ) : (
-        <section className="section" style={{ paddingTop: "var(--space-lg)" }}>
-          <p className="eyebrow" style={{ marginBottom: "var(--space-lg)" }}>
+        <section className="section" style={{ paddingTop: 0 }}>
+          <p className="small" role="status" style={{ marginBottom: "var(--space-lg)" }}>
             {total} result{total === 1 ? "" : "s"}
           </p>
+          <h2 className="visually-hidden">Posts</h2>
           <div className="grid-3">
             {query.data?.posts.map((post) => (
               <PostCard key={post.id} post={post} />
@@ -61,6 +67,7 @@ export default function Search() {
           </div>
         </section>
       )}
-    </div>
+      </div>
+    </>
   );
 }

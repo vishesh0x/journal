@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, Bold, CalendarDays, Check, Clock, Code, CodeXml, ExternalLink, EyeOff, Heading2, ImagePlus, Italic,
   Boxes, Link2, List, ListOrdered, Loader, Minus, PanelRight, Quote, Save, Send, Workflow,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@/components/ui-icons";
+import type { IconType } from "@/components/ui-icons";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ErrorState } from "@/components/error-state";
 import { Field, Icon, Section, StatusChip, TextArea, Toggle } from "@/components/dash";
@@ -35,7 +35,7 @@ type Draft = {
   noindex: boolean | number;
 };
 
-type ToolbarAction = { icon: LucideIcon; title: string; run: (el: HTMLTextAreaElement) => void };
+type ToolbarAction = { icon: IconType; title: string; run: (el: HTMLTextAreaElement) => void };
 
 const toolbar: ToolbarAction[] = [
   { icon: Heading2, title: "Heading", run: (el) => prefixLines(el, "## ") },
@@ -201,7 +201,7 @@ export default function PostEditor() {
   if (!form && query.isError)
     return (
       <DashboardShell>
-        <ErrorState onRetry={() => query.refetch()} />
+        <ErrorState error={query.error} what="post" onRetry={() => query.refetch()} />
       </DashboardShell>
     );
   if (!form)
@@ -247,6 +247,7 @@ export default function PostEditor() {
   return (
     <DashboardShell>
       <div className="dash-main" style={{ maxWidth: "88rem", paddingTop: 0 }}>
+        <h1 className="visually-hidden">Edit post</h1>
         <div className="sticky-bar" style={{ marginInline: "calc(var(--space-lg) * -1)", padding: "var(--space-sm) var(--space-lg)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-4">
@@ -441,9 +442,9 @@ export default function PostEditor() {
                 <div className="panel preview-pane lg:sticky" style={{ top: "5.5rem" }}>
                   <h2 className="visually-hidden">Preview, as readers see it</h2>
                   <article style={{ padding: "var(--space-lg)" }}>
-                    <h1 className="display-s" style={{ fontSize: "var(--text-section)", overflowWrap: "anywhere" }}>
+                    <p className="display-s" style={{ fontSize: "var(--text-section)", overflowWrap: "anywhere" }}>
                       {form.title || "Untitled post"}
-                    </h1>
+                    </p>
                     {form.subtitle ? <p className="lead mt-4" style={{ color: "var(--color-ink)" }}>{form.subtitle}</p> : null}
                     <div className="meta mt-4">
                       <span>

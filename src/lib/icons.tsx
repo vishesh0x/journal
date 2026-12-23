@@ -125,12 +125,12 @@ import {
   Wine,
   Wrench,
   Zap,
-  type LucideIcon,
-} from "lucide-react";
+  type IconType,
+} from "@/components/ui-icons";
 import { BRAND_PATHS } from "./brand-paths";
 
 /** Icons a topic can wear. Names are stored in the database, so keep them stable (add, never rename). */
-export const TOPIC_ICONS: Record<string, LucideIcon> = {
+export const TOPIC_ICONS: Record<string, IconType> = {
   "anchor": Anchor,
   "aperture": Aperture,
   "apple": Apple,
@@ -301,7 +301,7 @@ export function TopicIcon({ icon, name, size = 16, strokeWidth = 1.75, className
   return <Glyph size={size} strokeWidth={strokeWidth} className={className} aria-hidden="true" />;
 }
 
-/* ---------- brand icons (lucide v1 dropped these) ---------- */
+/* ---------- brand icons ---------- */
 
 
 export function BrandIcon({ name, size = 18, className }: { name: string; size?: number; className?: string }) {

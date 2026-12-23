@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, Eye, LayoutGrid, Loader, Moon, Palette, RotateCcw, Save, Sun, Type, Zap, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, Eye, LayoutGrid, Loader, Palette, RotateCcw, Save, Sun, Type, Zap, type IconType } from "@/components/ui-icons";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ErrorState } from "@/components/error-state";
 import { PageHead, Select } from "@/components/dash";
@@ -24,7 +24,7 @@ import { useDocumentMeta } from "@/lib/head";
 
 /* ---------- small building blocks ---------- */
 
-function Block({ icon: Glyph, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+function Block({ icon: Glyph, title, children }: { icon: IconType; title: string; children: ReactNode }) {
   return (
     <section className="section-card ap-section">
       <header>
@@ -100,7 +100,7 @@ function MiniPreview({ mode, name, headline }: { mode: "light" | "dark"; name: s
       <div className="mini-art">
         <CoverArt seed={`${mode}-${name}`} />
       </div>
-      <p>The accent is for actions and live status only. Everything else is ink on paper.</p>
+      <p>Buttons and links use the accent. Everything else is ink on paper.</p>
       <div className="chips">
         <span className="chip">Topic</span>
         <span className="chip" style={{ borderColor: "var(--color-accent)", color: "var(--color-signal)" }}>
@@ -211,8 +211,8 @@ export default function AppearancePage() {
               </div>
 
               <div>
-                <p className="form-label flex items-center gap-2">
-                  <Sun size={15} aria-hidden="true" /> Light mode colours
+                <p className="form-label">
+                  Light mode colours
                 </p>
                 <div className="color-grid">
                   <ColorPick id="c-lb" label="Paper" value={draft.light_bg} effective={colors.light.bg} onChange={(v) => set("light_bg", v)} />
@@ -227,8 +227,8 @@ export default function AppearancePage() {
               </div>
 
               <div>
-                <p className="form-label flex items-center gap-2">
-                  <Moon size={15} aria-hidden="true" /> Dark mode colours
+                <p className="form-label">
+                  Dark mode colours
                 </p>
                 <div className="color-grid">
                   <ColorPick id="c-db" label="Paper" value={draft.dark_bg} effective={colors.dark.bg} onChange={(v) => set("dark_bg", v)} />
@@ -249,7 +249,7 @@ export default function AppearancePage() {
                 <div className="opt-grid">
                   {FONT_PACKS.map((f) => (
                     <OptionCard key={f.key} selected={draft.font_pack === f.key} onClick={() => set("font_pack", f.key as Appearance["font_pack"])} label={`${f.label} fonts`}>
-                      <span style={{ fontFamily: f.display, fontSize: "2rem", lineHeight: 1, fontWeight: 300, letterSpacing: "-0.04em" }}>Aa</span>
+                      <span style={{ fontFamily: f.display, fontSize: "2rem", lineHeight: 1, fontWeight: f.key === "concertina" ? 800 : 400 }}>Aa</span>
                       <span className="opt-name" style={{ fontFamily: f.body }}>
                         {f.label}
                       </span>
@@ -341,16 +341,14 @@ export default function AppearancePage() {
           </div>
 
           <aside className="ap-aside ap-preview" aria-label="Preview">
-            <p className="eyebrow">
-              <Eye size={13} aria-hidden="true" /> Live preview
-            </p>
+            <p className="form-label">Live preview</p>
             <MiniPreview mode="light" name={siteName} headline={settings.data.tagline || "A field journal"} />
             <MiniPreview mode="dark" name={siteName} headline={settings.data.tagline || "A field journal"} />
             <p className="form-hint">Your whole dashboard is also wearing these colours right now. Try the sun/moon button to check both modes.</p>
           </aside>
         </div>
 
-        <div className="ap-save">
+        <div className="ap-save" data-dirty={dirty || undefined}>
           <div className="small" role="status">
             {error ? <span className="notice">{error}</span> : saved ? <span className="flex items-center gap-2"><Check size={16} aria-hidden="true" /> Saved. Visitors may take up to a minute to see it.</span> : dirty ? "You have unsaved changes." : "Everything is saved."}
           </div>

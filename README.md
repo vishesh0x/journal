@@ -10,15 +10,16 @@ There is one owner, one dashboard and no server to look after.
 
 - A home page with a pinned or latest post, an index of the rest, and pagination
 - Post pages with a table of contents, topics, reading time, a cover image and "keep reading"
-- Archive by year, topic pages, search, an About page, Privacy and Terms, and your own pages
+- Archive by year with a chart of posts per month, topic pages, search, an About page, a "How it's built" page (`/colophon`), Privacy and Terms, and your own pages
 - Light and dark themes (which you can switch off), and a newsletter sign-up with one-click unsubscribe
-- **Dashboard > Appearance**: five colour palettes plus your own colours, three font pairings, corner style, menu style, three home layouts and about 25 feature switches, all with a live light and dark preview
+- **Dashboard > Appearance**: six colour palettes plus your own colours, four font pairings, corner style, menu style, three home layouts and about 25 feature switches, all with a live light and dark preview
 - RSS (`/rss.xml`), a sitemap (`/sitemap.xml`) and `/llms.txt`
 
 **For you (dashboard at `/dashboard`)**
 
 - **Posts:** a Markdown editor with a toolbar, a live preview that matches the public page, publish dates (a future date schedules the post), pinning, search and sharing details, Ctrl/Cmd+S to save, and a warning before you close the tab, follow a link or press Back with unsaved edits
 - **Images:** a library with upload, copy address, delete and "where is this used". Every image field lets you choose an existing image or upload a new one
+- **Overview:** posts per month, most-read posts, and how many are published, scheduled or drafts
 - **Pages**, **Topics**, **Subscribers** (with CSV export) and **Settings**
 - **Backup and restore:** one zip with everything (see below)
 
@@ -42,9 +43,9 @@ There is one owner, one dashboard and no server to look after.
 | Media | Cloudflare R2 |
 | Auth | PBKDF2-SHA512 password hash, HMAC-SHA512 (HS512) JWT in an HttpOnly cookie |
 | Markdown | unified, remark and rehype, sanitised before display |
-| Diagrams and icons | Mermaid, lucide-react |
+| Diagrams and icons | Mermaid, Phosphor (bold), react-useanimations for a few animated icons |
 | Zip | fflate, in the browser |
-| Fonts | Fraunces, Inter and Atkinson Hyperlegible Mono from npm, served by the site; Paper Mono for the Technical pack only (SIL Open Font License 1.1, in `public/fonts`) |
+| Fonts | Mona Sans, Instrument Sans and Atkinson Hyperlegible Mono from npm, served by the site (Fraunces and Inter for the Editorial and Literary packs); Paper Mono for the Technical pack only (SIL Open Font License 1.1, in `public/fonts`) |
 
 ## Quick start (local)
 
@@ -62,10 +63,7 @@ npm run db:migrate:local
 # 3. build once so the Worker has assets to serve
 npm run build
 
-# 4. in one terminal: the API and Worker
-npm run dev:worker        # http://localhost:8787
-
-# 5. in another: the frontend with hot reload (proxies /api to the Worker)
+# 4. the frontend with hot reload; it also starts the local Worker (port 8787) unless one is already running
 npm run dev               # http://localhost:5173
 ```
 
@@ -189,11 +187,11 @@ Upgrading an existing site: set a `SESSION_SECRET` of at least 32 random bytes i
 
 ## Design system
 
-The look comes from three references (a monochrome broadsheet, a navy-on-fog fintech page and an outlined-tile bento grid), built with Hallmark's rules.
+The default look is called Concertina: headlines stretch to fill their box, posts are full-width bands of colour, and covers are stamps watched over by an ink blot called Blot. **[DESIGN.md](DESIGN.md)** explains the choices, the measured contrast and the voice rules.
 
-- `src/tokens.css` holds every colour, size, radius and spacing value, for light and dark. Nothing below it uses a hard-coded colour.
-- `src/styles.css` holds the Hallmark stamp, the recorded waivers and the component classes (`.tile`, `.btn`, `.chip`, `.field`, `.row-2`, `.prose-journal`, `.panel`, and so on).
-- The default font packs use Fraunces for headlines, Inter for body text and interface, and Atkinson Hyperlegible Mono for code. Paper Mono is used only in the Technical pack. Colours, including the accent, come from the palette in Dashboard > Appearance (with optional light and dark overrides for paper, ink and accent) and reach the CSS as tokens.
+- `src/tokens.css` holds the colours, sizes, radii, spacing and motion values for light and dark, as CSS custom properties and a Tailwind `@theme`.
+- `src/styles.css` holds shared component classes (`.btn`, `.chip`, `.field`, `.prose-journal`, `.panel`), `src/site.css` the public pages, `src/admin.css` the Appearance screen.
+- Colours, including the accent, come from the palette in Dashboard > Appearance and reach the CSS as tokens.
 
 ## Project layout
 
@@ -208,7 +206,7 @@ src/
   pages/                public pages; pages/dashboard holds the dashboard screens
   components/           shells, post cards, media picker, backup section, form pieces
   lib/                  API client, auth, markdown pipeline, image helpers, backup (zip) logic
-  tokens.css, base.css, styles.css
+  tokens.css, base.css, styles.css, site.css, admin.css
 public/                 favicon, robots.txt, theme-boot.js, Paper Mono (Technical pack) and its licence
 wrangler.jsonc          Worker, bindings and settings
 ```
@@ -255,20 +253,21 @@ Everything about how the site looks, and which features exist, is edited at **Da
 
 | Area | What you can change |
 | --- | --- |
-| Colours | Palette (Ember, Blush paper, Sage, Midnight, Newsprint), then override paper, ink and accent separately for light and dark. A warning appears if text or the accent would be hard to read. |
-| Type and shape | Font pairing (Editorial, Literary, Technical), corners (sharp, soft, round), menu (floating pill or full-width bar), paper grain |
-| Home page | Layout (Magazine, Grid, Index list), featured story, topic tiles, author band, excerpts, reading time, generated cover art |
+| Colours | Palette (Concertina, Ember, Blush paper, Sage, Midnight, Newsprint), then override paper, ink and accent separately for light and dark. A warning appears if text or the accent would be hard to read. |
+| Type and shape | Font pairing (Concertina, Editorial, Literary, Technical), corners (sharp, soft, round), menu (floating or full-width bar), paper grain |
+| Home page | Layout (Magazine, Grid, Index list), lead post as a letter, topic wall, author band, excerpts, reading time, generated cover art |
 | Posts | Reading progress bar, table of contents, share buttons, author box, keep-reading cards |
 | Visitors | Light/dark switch on or off (plus the default theme), search, archive link, RSS link, back-to-top |
-| Motion | Master switch, headline reveal, scroll reveals, page transitions, hover effects, custom cursor |
+| Motion | Master switch, lively headline, scroll reveals, page transitions, hover effects, custom cursor |
 
 Notes:
 
+- **A look saved before the Concertina redesign** (palette, fonts, corners, menu, layout, grain, cursor) is set aside, so the site shows Concertina. Your feature switches still apply and nothing in the database changes. To use an older look, choose it in Dashboard > Appearance and save.
 - **Switching the light/dark button off** hides it for visitors and ignores any theme they chose earlier, so everyone sees your default theme. You (signed in to the dashboard) always keep the button.
 - **Motion** is built with [anime.js](https://animejs.com) v4 and is bundled into its own chunk, so it is served from your own domain (the Content Security Policy only allows `'self'`). Visitors whose device asks for reduced motion never see animation, whatever you choose.
 - Choices preview live on the real page while you edit. Leave the page without saving and the saved look comes back.
 - **Topic icons**: each topic can have an icon (Dashboard > Topics). With none chosen, one is picked from the topic name.
-- Fonts (Fraunces, Inter, Atkinson Hyperlegible Mono) are installed from npm and served by the site itself. Nothing loads from Google.
+- Fonts (Mona Sans, Instrument Sans, Fraunces, Inter, Atkinson Hyperlegible Mono) are installed from npm and served by the site itself. Nothing loads from Google.
 
 ### Upgrading an existing site
 
@@ -316,4 +315,4 @@ Markdown ends an HTML block at the first blank line and turns 4-space-indented l
 
 ## The site's icon
 
-`public/favicon.svg`, `favicon.ico` and `apple-touch-icon.png` are the default mark. Unless you upload a favicon in Settings, the tab icon is drawn from your site name's first letter in your accent colour, and the logo in the menu is the same letter in the display typeface. Upload a logo in Settings to replace the menu mark.
+`public/favicon.svg`, `favicon.ico` and `apple-touch-icon.png` are the default mark. Unless you upload a favicon in Settings, the tab icon is drawn from your site name's first letter in your accent colour, and the logo in the menu is the same letter on a mustard square. Upload a logo in Settings to replace the menu mark.

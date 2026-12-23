@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Trash2 } from "lucide-react";
+import { Check, Copy, Trash2 } from "@/components/ui-icons";
+import { ErrorState } from "@/components/error-state";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Icon, PageHead } from "@/components/dash";
 import { DropArea, useMediaList, useUploadMedia } from "@/components/media-picker";
@@ -62,6 +63,12 @@ export default function Media() {
     if (confirm(`Delete “${item.name}”? This can’t be undone.${used}`)) remove.mutate(item.key);
   }
 
+  if (list.isError && !list.data)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => list.refetch()} />
+      </DashboardShell>
+    );
   return (
     <DashboardShell>
       <div className="dash-main">

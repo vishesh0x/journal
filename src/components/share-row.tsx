@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { animate } from "animejs";
-import { Check, Link2, Mail } from "lucide-react";
+import { Check, Link2, Mail } from "@/components/ui-icons";
 import mailAnim from "react-useanimations/lib/mail";
 import twitterAnim from "react-useanimations/lib/twitterX";
 import linkedinAnim from "react-useanimations/lib/linkedin";
@@ -28,7 +28,7 @@ export function ShareRow({ title }: { title: string }) {
   }
 
   return (
-    <div className="share-row" role="group" aria-label="Share this entry">
+    <div className="share-row" role="group" aria-label="Share this post">
       <span className="small" style={{ marginRight: 6 }}>
         Share
       </span>

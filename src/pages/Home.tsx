@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Library, User } from "lucide-react";
-import { PostCard, formatDate } from "@/components/post-card";
-import { PostMedia } from "@/components/post-media";
+import { ChevronLeft, ChevronRight } from "@/components/ui-icons";
+import { Elastic } from "@/components/elastic";
+import { PostBands, TopicFolds } from "@/components/post-bands";
+import { PostCard } from "@/components/post-card";
 import { Newsletter } from "@/components/newsletter";
 import { ErrorState } from "@/components/error-state";
 import { FeaturedPostSkeleton, PostListSkeleton } from "@/components/skeletons";
-import { SplitText } from "@/components/motion";
+import { Blot } from "@/components/blot";
+import { Stamp } from "@/components/stamp";
 import { useAppearance } from "@/lib/appearance";
-import { TopicIcon } from "@/lib/icons";
 import { useDocumentMeta } from "@/lib/head";
 import { optimizedImageUrl } from "@shared/image";
 import { api, type PostSummary, type Tag } from "@/lib/api";
@@ -28,7 +29,7 @@ function Pager({ page, totalPages, onPage }: { page: number; totalPages: number;
       <div className="pager-nums">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
           <button key={n} type="button" className="pager-num" aria-current={n === page ? "page" : undefined} aria-label={`Page ${n}`} onClick={() => go(n)}>
-            {String(n).padStart(2, "0")}
+            {n}
           </button>
         ))}
       </div>
@@ -81,112 +82,47 @@ export default function Home() {
 
   const [lead, ...rest] = data.posts;
   const showLead = appearance.show_featured && page === 1 && Boolean(lead);
-  const list = showLead ? rest : data.posts;
   const totalPages = Math.max(1, Math.ceil(data.total / data.perPage));
   const layout = appearance.home_layout;
-
+  const bands = layout === "magazine";
+  const list = showLead && !bands ? rest : data.posts;
+  const card = appearance.show_author_card && settings.author_name && (settings.author_bio || settings.author_avatar_url);
 
   return (
     <>
-      <div className="container">
-        <section className="masthead">
-          <SplitText as="h1" className="display masthead-title" text={settings.tagline || settings.site_name} />
-          <div className="masthead-foot">
-            {settings.author_bio ? (
-              <p className="lead line-clamp-3" data-reveal="">
-                {settings.author_bio}
-              </p>
-            ) : (
-              <span />
-            )}
-            <div className="masthead-actions" data-reveal="">
-              {lead && page === 1 ? ( // on later pages "lead" is that page's first post, not the latest
-                <Link to={`/posts/${lead.slug}`} className="btn">
-                  Read the latest <ArrowRight size={16} className="nudge" aria-hidden="true" />
-                </Link>
-              ) : null}
-              {appearance.show_archive ? (
-                <Link to="/archive" className="btn-ghost">
-                  <Library size={16} aria-hidden="true" /> Archive
-                </Link>
-              ) : null}
-            </div>
-          </div>
-        </section>
-
-        {showLead && lead ? (
-          <Link to={`/posts/${lead.slug}`} className="featured" data-cursor="Read">
-            <div className="featured-media" aria-hidden="true">
-              <PostMedia url={lead.cover_url} seed={lead.slug} sizes="(min-width: 80rem) 1184px, 100vw" eager />
-            </div>
-            <div className="featured-body">
-              <div className="featured-top">
-                <span />
-                <span className="flex flex-wrap gap-2">
-                  {lead.tags.slice(0, 3).map((t) => (
-                    <span key={t.slug} className="chip">
-                      <TopicIcon icon={t.icon} name={t.name} size={12} />
-                      {t.name}
-                    </span>
-                  ))}
-                </span>
-              </div>
-              <div>
-                <h2 className="featured-title">{lead.title}</h2>
-                {appearance.show_excerpts && (lead.subtitle || lead.excerpt) ? <p className="featured-excerpt line-clamp-2">{lead.subtitle || lead.excerpt}</p> : null}
-                <div className="featured-foot">
-                  <div className="meta-line">
-                    <span>{formatDate(lead.published_at, true)}</span>
-                    {appearance.show_reading_time ? <span>{lead.reading_minutes} min read</span> : null}
-                  </div>
-                  <span className="btn">
-                    Read entry <ArrowUpRight size={16} aria-hidden="true" />
-                  </span>
-                </div>
-              </div>
-            </div>
+      <Elastic as="h1" className="hero" text={settings.tagline || settings.site_name} stripes />
+      <div className="container hero-foot">
+        {settings.description ? <p className="lead">{settings.description}</p> : null}
+        {appearance.show_archive ? (
+          <Link to="/archive" className="btn-ghost">
+            Browse the archive
           </Link>
         ) : null}
       </div>
+      {showLead && !bands ? <PostBands posts={[lead]} /> : null}
 
-      <div className="container">
-        {appearance.show_topics && tags?.length ? (
-          <section className="section" style={{ paddingBottom: 0 }} aria-labelledby="topics-h">
-            <div className="section-head">
-              <h2 id="topics-h" className="h-section" data-reveal="">
-                Browse by topic
-              </h2>
-            </div>
-            <div className="topic-strip">
-              {tags.map((t) => (
-                <Link key={t.id} to={`/tags/${t.slug}`} className="topic-tile" data-reveal="">
-                  <span className="ico">
-                    <TopicIcon icon={t.icon} name={t.name} size={20} />
-                  </span>
-                  <span>
-                    <span className="t-name block">{t.name}</span>
-                    <span className="t-count block">Explore</span>
-                  </span>
-                  <ArrowUpRight size={16} aria-hidden="true" style={{ marginLeft: "auto", opacity: 0.5 }} />
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
+      {data.posts.length === 0 || list.length ? (
         <section id="latest" className="section" aria-labelledby="latest-h">
-          <div className="section-head">
-            <h2 id="latest-h" className="h-section" data-reveal="">
-              Latest writing
+          <div className={`container section-head${bands ? " perch" : ""}`}>
+            <h2 id="latest-h" className="h-section">
+              {showLead && !bands ? "More posts" : "Posts"}
             </h2>
-            <span className="small">
-              Page {page} of {totalPages}
-            </span>
+            {totalPages > 1 && !bands ? (
+              <span className="small">
+                Page {page} of {totalPages}
+              </span>
+            ) : null}
+            {bands && list.length ? <Blot /> : null}
           </div>
 
+          {bands && list.length ? <PostBands key={page} posts={list} lead={showLead} /> : null}
+          <div className="container">
           {data.posts.length === 0 ? (
-            <p className="muted">No posts published yet.</p>
-          ) : list.length === 0 ? null : layout === "list" ? (
+            <div className="empty">
+              <Blot whole mood="sleepy" />
+              <p>No posts yet. The first one will land here.</p>
+            </div>
+          ) : layout === "list" ? (
             <ul className="post-rows">
               {list.map((post) => (
                 <PostCard key={post.id} post={post} variant="row" />
@@ -198,49 +134,39 @@ export default function Home() {
                 <PostCard key={post.id} post={post} />
               ))}
             </div>
-          ) : (
-            <div className="mag-grid">
-              {list.map((post, i) => (
-                <PostCard key={post.id} post={post} className={i === 0 ? "lead-a" : i === 1 ? "lead-b" : ""} />
-              ))}
-            </div>
-          )}
+          ) : null}
 
           <Pager page={page} totalPages={totalPages} onPage={setPage} />
-        </section>
-      </div>
-
-      {settings.newsletter_enabled ? (
-        <div className="container section">
-          <Newsletter headline={settings.newsletter_headline} blurb={settings.newsletter_blurb} />
-        </div>
-      ) : null}
-
-      {appearance.show_author_card && settings.author_name ? (
-        <section className="band-full tone-invert" aria-label="About the author">
-          <div className="container author-band">
-            <div data-reveal="scale">
-              {settings.author_avatar_url ? (
-                <img src={optimizedImageUrl(settings.author_avatar_url, { width: 640 }, settings.image_resizing_enabled) ?? undefined} alt="" className="portrait" loading="lazy" decoding="async" />
-              ) : (
-                <div className="portrait" style={{ background: "var(--color-accent)", display: "grid", placeItems: "center", color: "var(--color-accent-ink)" }}>
-                  <User size={72} strokeWidth={1} aria-hidden="true" />
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col gap-6" data-reveal="">
-              <p className="author-quote">{settings.author_bio || settings.tagline}</p>
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="h-title">{settings.author_name}</span>
-                <Link to="/about" className="btn">
-                  More about me <ArrowRight size={16} className="nudge" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
           </div>
         </section>
       ) : null}
 
+      {appearance.show_topics && tags?.length ? <TopicFolds tags={tags} /> : null}
+
+      {settings.newsletter_enabled ? (
+        <Newsletter headline={settings.newsletter_headline} blurb={settings.newsletter_blurb} />
+      ) : null}
+
+      {card ? (
+        <section className="container author-band" aria-label="About the author">
+          {settings.author_avatar_url ? (
+            <div className="author-pic" data-reveal="scale">
+              <Stamp>
+                <img src={optimizedImageUrl(settings.author_avatar_url, { width: 640 }, settings.image_resizing_enabled) ?? undefined} alt="" loading="lazy" decoding="async" />
+              </Stamp>
+            </div>
+          ) : null}
+          <div className="author-words">
+            <h2 className="h-section">Written by {settings.author_name}</h2>
+            {settings.author_bio ? <p className="lead">{settings.author_bio}</p> : null}
+            <p>
+              <Link to="/about" className="text-link">
+                More about {settings.author_name}
+              </Link>
+            </p>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

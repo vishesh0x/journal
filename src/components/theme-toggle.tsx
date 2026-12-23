@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "@/components/ui-icons";
 import sunAnim from "react-useanimations/lib/sun";
 import moonAnim from "react-useanimations/lib/moon";
 import { AnimatedHost } from "@/components/animated-icon";
@@ -23,7 +23,7 @@ export function ThemeToggle({ always = false }: { always?: boolean }) {
           aria-pressed={dark}
           aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
           title={dark ? "Light theme" : "Dark theme"}
-          className="nav-btn nav-icon"
+          className="nav-icon"
         >
           <span style={{ display: "grid", placeItems: "center" }}>{icon}</span>
         </button>

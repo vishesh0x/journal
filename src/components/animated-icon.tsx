@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { IconType } from "./ui-icons";
 import UseAnimations from "react-useanimations";
 import { useAppearance } from "@/lib/appearance";
 
@@ -9,7 +9,7 @@ type Interaction = Parameters<typeof UseAnimations>[0]["interaction"];
 type Props = {
   animation: AnimationData;
   /** Static icon shown when the owner has switched hover motion off in Appearance. */
-  fallback: LucideIcon;
+  fallback: IconType;
   size?: number;
   /** For toggle icons (menu, plus/x): the end state is shown while true. */
   active?: boolean;
@@ -19,7 +19,7 @@ type Props = {
 
 /**
  * An animated useAnimations icon that follows the site's motion settings: with "hover motion" off it is the
- * plain lucide icon, and with reduced motion preferred the library keeps it still. Decorative by default.
+ * plain icon, and with reduced motion preferred the library keeps it still. Decorative by default.
  */
 export function AnimatedIcon({ animation, fallback: Fallback, size = 18, active, interaction, className }: Props) {
   const { motion } = useAppearance();
@@ -39,7 +39,7 @@ export function AnimatedHost({
   children,
 }: {
   animation: AnimationData;
-  fallback: LucideIcon;
+  fallback: IconType;
   size?: number;
   as: (events: Record<string, unknown>, icon: ReactNode, label: ReactNode) => ReactNode;
   children: ReactNode;

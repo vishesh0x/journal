@@ -1,6 +1,7 @@
-import { Download, Trash2 } from "lucide-react";
+import { Download, Trash2 } from "@/components/ui-icons";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorState } from "@/components/error-state";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
 import { api } from "@/lib/api";
@@ -59,12 +60,18 @@ export default function Subscribers() {
     URL.revokeObjectURL(url);
   }
 
+  if (query.isError && !query.data)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => query.refetch()} />
+      </DashboardShell>
+    );
   return (
     <DashboardShell>
       <div className="dash-main narrow">
         <PageHead
           title="Subscribers"
-          hint={`${total} total.`}
+          hint={query.data ? `${total} total.` : "Loading…"}
           action={
             <button type="button" onClick={exportCsv} disabled={total === 0} className="btn-ghost">
               <Download size={18} aria-hidden="true" /> Export CSV
@@ -73,7 +80,9 @@ export default function Subscribers() {
         />
 
         <div className="panel">
-          {rows.length === 0 ? (
+          {!query.data ? (
+            <p className="panel-empty">Loading…</p>
+          ) : rows.length === 0 ? (
             <p className="panel-empty">No one has subscribed yet.</p>
           ) : (
             rows.map((row) => (

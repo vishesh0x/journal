@@ -1,17 +1,26 @@
 import { Component, type ReactNode } from "react";
+import { isMissing } from "@/lib/api";
+import { Blot } from "./blot";
 
-export function ErrorState({ onRetry }: { onRetry?: () => void }) {
-  return (
-    <div className="container" style={{ paddingTop: "var(--space-3xl)" }}>
-      <div className="tile tone-d flex max-w-xl flex-col gap-4">
-        <h1 className="h-section">Couldn’t load this page</h1>
-        <p>The site couldn’t reach its data. Try refreshing. If this keeps happening, the site may be misconfigured.</p>
-        {onRetry ? (
-          <button type="button" onClick={onRetry} className="btn self-start">
-            Try again
-          </button>
-        ) : null}
+export function ErrorState({ onRetry, error, what = "page" }: { onRetry?: () => void; error?: unknown; what?: string }) {
+  if (isMissing(error))
+    return (
+      <div className="container state">
+        <Blot whole mood="worry" />
+        <h1 className="display-s">This {what} doesn’t exist</h1>
+        <p className="lead">It may have been deleted, or the link may have a typo.</p>
       </div>
+    );
+  return (
+    <div className="container state">
+      <Blot whole mood="worry" />
+      <h1 className="display-s">This page didn’t load</h1>
+      <p className="lead">The site couldn’t reach its data. Check your connection, then try again.</p>
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="btn">
+          Try again
+        </button>
+      ) : null}
     </div>
   );
 }

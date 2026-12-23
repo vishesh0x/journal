@@ -16,11 +16,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     } catch {
       /* ignore */
     }
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: res.status });
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
+
+/** The server answered and has no such thing, as opposed to not answering or failing. */
+export const isMissing = (error: unknown) => (error as { status?: number } | null)?.status === 404;
 
 export const api = {
   get: <T>(path: string) => request<T>(path),

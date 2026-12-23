@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, ExternalLink, EyeOff, Loader, Save, Send } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, EyeOff, Loader, Save, Send } from "@/components/ui-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorState } from "@/components/error-state";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Field, Icon, Section, StatusChip, TextArea, Toggle } from "@/components/dash";
 import { MarkdownContent } from "@/components/markdown-content";
@@ -104,6 +105,12 @@ export default function PageEditor() {
     return () => window.removeEventListener("keydown", onKey);
   }, [draft, save]);
 
+  if (!draft && query.isError)
+    return (
+      <DashboardShell>
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      </DashboardShell>
+    );
   if (!draft)
     return (
       <DashboardShell>
@@ -116,6 +123,7 @@ export default function PageEditor() {
   return (
     <DashboardShell>
       <div className="dash-main" style={{ maxWidth: "88rem", paddingTop: 0 }}>
+        <h1 className="visually-hidden">Edit page</h1>
         <div className="sticky-bar" style={{ marginInline: "calc(var(--space-lg) * -1)", padding: "var(--space-sm) var(--space-lg)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-4">
@@ -199,9 +207,9 @@ export default function PageEditor() {
             <div className="panel preview-pane lg:sticky" style={{ top: "5.5rem" }}>
                   <h2 className="visually-hidden">Preview, as readers see it</h2>
               <article style={{ padding: "var(--space-lg)" }}>
-                <h1 className="display-s" style={{ fontSize: "var(--text-section)", overflowWrap: "anywhere" }}>
+                <p className="display-s" style={{ fontSize: "var(--text-section)", overflowWrap: "anywhere" }}>
                   {draft.title || "Untitled page"}
-                </h1>
+                </p>
                 {draft.subtitle ? <p className="lead mt-4">{draft.subtitle}</p> : null}
                 <MarkdownContent markdown={previewMarkdown} className="mt-6" />
               </article>

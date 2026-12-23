@@ -5,10 +5,10 @@ import { getFlags } from "../lib/flags";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-/** Rejects cross-site writes. SameSite=Lax already blocks the cookie; this closes the gap for odd clients. */
 /** Hash of public/theme-boot.js, which the build inlines into index.html (test/csp.test.ts keeps them in step). */
 export const BOOT_SCRIPT_HASH = "sha256-bxrueRrFzCJfdxVIOhV/XNaYifyCiD6ShpnTIsG5Vvk=";
 
+/** Rejects cross-site writes. SameSite=Lax already blocks the cookie; this closes the gap for odd clients. */
 export const sameOriginWrites = createMiddleware<AppEnv>(async (c, next) => {
   if (MUTATING.has(c.req.method)) {
     const origin = c.req.header("Origin");
@@ -21,13 +21,16 @@ export const sameOriginWrites = createMiddleware<AppEnv>(async (c, next) => {
 
 export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
   await next();
-  const path = new URL(c.req.url).pathname;
+  const { pathname: path, protocol } = new URL(c.req.url);
+  // On http (local development) there is no https to upgrade to: some browsers would then load nothing at all.
+  const secure = protocol === "https:";
   const isApi = path.startsWith("/api/");
   const wantsHtml = (c.req.header("Accept") ?? "").includes("text/html");
 
   // Scripts are locked to this origin unless the owner saved an analytics snippet in Settings.
   // Cloudflare Web Analytics, when enabled on the zone, injects its own beacon; allow exactly that host.
-  let scriptSrc = `script-src 'self' '${BOOT_SCRIPT_HASH}' https://static.cloudflareinsights.com`;
+  // The nonce is for Cloudflare's bot check: it injects an inline script and copies the nonce from this header onto it.
+  let scriptSrc = `script-src 'self' '${BOOT_SCRIPT_HASH}' 'nonce-${crypto.randomUUID()}' https://static.cloudflareinsights.com`;
   let connectSrc = "connect-src 'self' https://cloudflareinsights.com";
   if (!isApi && wantsHtml && (await getFlags(c.env.DB)).analytics) {
     scriptSrc = "script-src 'self' 'unsafe-inline' https:";
@@ -37,7 +40,7 @@ export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Frame-Options", "DENY");
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
-  c.header("Strict-Transport-Security", "max-age=31536000");
+  if (secure) c.header("Strict-Transport-Security", "max-age=31536000");
   c.header("Cross-Origin-Opener-Policy", "same-origin");
   c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()");
   if (!c.res.headers.has("Content-Security-Policy")) {
@@ -54,7 +57,7 @@ export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
         "base-uri 'self'",
         "form-action 'self'",
         "frame-ancestors 'none'",
-        "upgrade-insecure-requests",
+        ...(secure ? ["upgrade-insecure-requests"] : []),
       ].join("; "),
     );
   }

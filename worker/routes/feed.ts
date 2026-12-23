@@ -65,7 +65,7 @@ app.get("/sitemap.xml", cacheControl(300), async (c) => {
     "SELECT slug, system_key, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) AS updated_at FROM pages WHERE status='published' AND noindex = 0",
   ).all<{ slug: string; system_key: string | null; updated_at: string }>();
 
-  const staticUrls = ["", "/archive", "/about"];
+  const staticUrls = ["", "/archive", "/about", "/colophon"];
   const urls = [
     ...staticUrls.map((path) => `<url><loc>${origin}${path}</loc></url>`),
     ...posts.map(

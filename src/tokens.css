@@ -1,7 +1,9 @@
 /* Design tokens.
    Everything colourful derives from THREE values per mode (--c-bg, --c-ink, --c-accent) plus --c-on-accent.
    Those four are written at runtime by src/lib/appearance.tsx from Dashboard > Appearance
-   (the values below are only the first-paint fallback: the "Ember" palette). */
+   (the values below are only the first-paint fallback: the "Concertina" palette).
+   The six loud colours (--pop-*) are fixed. Each has one ink (--on-*) that reads on it.
+   The reasoning behind every value is in DESIGN.md. */
 
 @font-face {
   font-family: "Paper Mono";
@@ -12,30 +14,40 @@
 }
 
 @theme static {
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
+  /* scale: 1rem × 1.25 per step up to 3xl, then fluid display sizes */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9rem;
+  --text-md: 1.0625rem;
   --text-lg: 1.25rem;
-  --text-xl: 1.5rem;
+  --text-xl: 1.5625rem;
   --text-2xl: 1.953rem;
   --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.75rem, 4.25rem);
-  --text-display: clamp(3rem, 8vw + 0.5rem, 9rem);
-  --text-section: clamp(2rem, 3vw + 1rem, 3.5rem);
-  --text-title: clamp(1.375rem, 0.9vw + 1.05rem, 1.875rem);
-  --text-lead: clamp(1.125rem, 0.4vw + 1rem, 1.4rem);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --text-display-s: clamp(2rem, 3.2vw + 0.9rem, 3.5rem);
+  --text-display: clamp(2.6rem, 6.4vw + 0.6rem, 6.5rem);
+  --text-section: clamp(1.75rem, 2.2vw + 1rem, 2.75rem);
+  --text-title: clamp(1.25rem, 0.5vw + 1.05rem, 1.5625rem);
+  --text-lead: clamp(1.125rem, 0.4vw + 1rem, 1.3125rem);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* one small overshoot, for things that land */
+  --ease-stamp: cubic-bezier(0.34, 1.45, 0.64, 1);
 
   /* status */
   --color-error: oklch(52% 0.19 27);
-  --color-success: oklch(48% 0.12 150);
+  --color-success: oklch(45% 0.12 150);
+  --color-warning: oklch(47% 0.11 70);
+
+  /* the loud colours, for bands, charts and covers */
+  --color-cobalt: var(--pop-cobalt);
+  --color-pop: var(--pop-orange);
+  --color-on-cobalt: var(--on-cobalt);
+  --color-on-pop: var(--on-orange);
 
   /* ground and ink, all derived from the palette */
   --color-paper: var(--c-bg);
   --color-paper-2: color-mix(in oklab, var(--c-bg) 95%, var(--c-ink));
   --color-paper-3: color-mix(in oklab, var(--c-bg) 90%, var(--c-ink));
+  --color-raised: color-mix(in oklab, var(--c-bg) var(--raise), var(--raise-to));
   --color-ink: var(--c-ink);
   --color-ink-2: color-mix(in oklab, var(--c-ink) 78%, var(--c-bg));
   --color-muted: color-mix(in oklab, var(--c-ink) 68%, var(--c-bg));
@@ -47,10 +59,10 @@
   --color-accent-ink: var(--c-on-accent);
   --color-signal: color-mix(in oklab, var(--c-accent) 84%, var(--c-ink));
   --color-signal-ink: var(--c-on-accent);
-  --color-focus: var(--c-accent);
+  --color-focus: var(--focus);
 
   /* tile tones (dashboard stats, quote blocks): quiet tints of the same palette, never a second hue */
-  --color-tile-a: color-mix(in oklab, var(--c-accent) 14%, var(--c-bg));
+  --color-tile-a: color-mix(in oklab, var(--tint, var(--c-accent)) 9%, var(--c-bg));
   --color-tile-a-ink: var(--c-ink);
   --color-tile-b: var(--c-accent);
   --color-tile-b-ink: var(--c-on-accent);
@@ -60,16 +72,6 @@
   --color-tile-d-ink: var(--c-ink);
   --color-tile-e: color-mix(in oklab, var(--c-accent) 55%, var(--c-ink));
   --color-tile-e-ink: var(--c-bg);
-
-  /* text and scrims that sit on photographs: fixed, because a photo does not change with the theme */
-  --color-on-photo: oklch(98% 0.005 90);
-  --color-on-photo-2: oklch(98% 0.005 90 / 0.85);
-  --color-photo-line: oklch(98% 0.005 90 / 0.5);
-  --color-photo-chip: oklch(14% 0.015 150 / 0.78);
-  --color-scrim-strong: oklch(14% 0.015 150 / 0.86);
-  --color-scrim-mid: oklch(14% 0.015 150 / 0.35);
-  --color-scrim-top: oklch(14% 0.015 150 / 0.5);
-  --color-scrim-clear: oklch(14% 0.015 150 / 0);
 
   /* code */
   --code-keyword: oklch(45% 0.2 300);
@@ -90,28 +92,32 @@
   --radius-panel: var(--r-panel);
   --radius-input: var(--r-input);
   --radius-pill: var(--r-btn);
-  --shadow-card: none;
-  --tracking-display: -0.045em;
-  --outline: 1px;
+  --shadow-card: 0 1px 1px rgb(20 24 27 / 0.14), 0 8px 18px -10px rgb(20 24 27 / 0.35);
+  --tracking-display: -0.03em;
+  --outline: 1.5px;
 }
 
 :where(:root) {
-  /* fallback palette = Ember light (zero specificity: the runtime palette always wins) */
-  --c-bg: #fffefb;
-  --c-ink: #271503;
-  --c-accent: #d14600;
-  --c-on-accent: #fffefb;
+  /* fallback palette = Concertina light (zero specificity: the runtime palette always wins) */
+  --c-bg: #f2f4f3;
+  --c-ink: #14181b;
+  --c-accent: #1f3fd6;
+  --c-on-accent: #ffffff;
 
   /* font packs */
-  --f-display: "Fraunces Variable", "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --f-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-display: "Mona Sans Variable", "Arial Black", ui-sans-serif, system-ui, sans-serif;
+  --f-body: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* the display weight and width travel with the pack: Mona Sans is set heavy and a little wide, Fraunces light */
+  --w-display: 800;
+  --w-title: 750;
+  --stretch: 108%;
   --f-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* shape (radius setting) */
-  --r-card: 20px;
-  --r-panel: 14px;
-  --r-input: 10px;
-  --r-btn: 999px;
+  --r-card: 10px;
+  --r-panel: 8px;
+  --r-input: 6px;
+  --r-btn: 6px;
 
   --space-3xs: 2px;
   --space-2xs: 4px;
@@ -123,29 +129,56 @@
   --space-2xl: 64px;
   --space-3xl: 96px;
   --space-4xl: 144px;
-  --dur-micro: 140ms;
-  --dur-short: 260ms;
-  --dur-long: 520ms;
-  --container: 1240px;
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --dur-long: 480ms;
+  --container: 1280px;
   --gutter: 48px;
+  /* padding that lines full-width bands up with the container's text edge */
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+  --nav-h: 64px;
   --gap-columns: 32px;
-  --section-gap-s: 120px;
-  --section-gap: 144px;
-  --section-gap-l: 176px;
+  --section-gap-s: 96px;
   --banner-height: 0px;
-  --z-base: 1;
-  --z-raised: 10;
-  --z-dropdown: 100;
   --z-sticky: 200;
   --z-sticky-nav: 300;
-  --z-modal: 400;
   --z-toast: 500;
-  --z-tooltip: 600;
   --z-cursor: 900;
   --rule-hair: 1px;
   --primary: var(--color-signal);
+  --raise: 25%;
+  --raise-to: #fff;
+  --pop-cobalt: #1f3fd6;
+  --pop-mustard: #f5b700;
+  --pop-coal: #14181b;
+  --pop-orange: #ff5b1f;
+  --pop-steel: #a9bcc9;
+  --pop-forest: #0d5c3f;
+  --coal: #14181b;
+  --on-cobalt: #ffffff;
+  --on-mustard: var(--coal);
+  --on-coal: #f2f4f3;
+  --on-orange: var(--coal);
+  --on-steel: var(--coal);
+  --on-forest: #f2f4f3;
+  --stamp-paper: #ffffff;
+  --shade-1: rgb(20 24 27 / 0.2);
+  --shade-2: rgb(20 24 27 / 0.12);
+  --w-elastic: 850;
+  --focus: var(--pop-cobalt); /* not the accent: a red ring reads as an error */
   color-scheme: light;
 }
+/* Newsprint promises no colour at all, so its stamps are printed in greys */
+:root[data-palette="newsprint"] { --coal: #0b0b0b; --pop-cobalt: #2b2b2a; --pop-mustard: #e6e6e1; --pop-coal: #0b0b0b; --pop-orange: #a3a39f; --pop-steel: #c6c6c2; --pop-forest: #3f3f3d; --on-cobalt: #f7f7f5; }
+
+:root:is([data-font="editorial"], [data-font="literary"]) {
+  --f-display: "Fraunces Variable", "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --w-display: 380;
+  --w-elastic: 700;
+  --w-title: 480;
+  --stretch: 100%;
+}
+:root[data-font="editorial"] { --f-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif; }
 
 :root[data-font="literary"] {
   --f-body: "Fraunces Variable", "Fraunces", "Iowan Old Style", Georgia, serif;
@@ -154,20 +187,24 @@
   --f-display: "Paper Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --f-body: "Paper Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --f-mono: "Paper Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --tracking-display: -0.07em;
+  --tracking-display: -0.06em;
+  --w-display: 700;
+  --w-elastic: 800;
+  --w-title: 650;
+  --stretch: 100%;
 }
 :root[data-radius="sharp"] { --r-card: 0px; --r-panel: 0px; --r-input: 0px; --r-btn: 0px; }
-:root[data-radius="round"] { --r-card: 32px; --r-panel: 22px; --r-input: 16px; --r-btn: 999px; }
+:root[data-radius="round"] { --r-card: 28px; --r-panel: 22px; --r-input: 16px; --r-btn: 999px; }
 
-@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 64px; --section-gap: 88px; --section-gap-l: 112px; } }
-@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 48px; --section-gap: 64px; --section-gap-l: 88px; --gap-columns: 16px; } }
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 72px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --gap-columns: 16px; } }
 
-/* first-paint dark fallback = Ember dark (zero specificity: the runtime palette always wins) */
+/* first-paint dark fallback = Concertina dark (zero specificity: the runtime palette always wins) */
 :where(:root.dark) {
-  --c-bg: #070d09;
-  --c-ink: #fffefb;
-  --c-accent: #ff6a1f;
-  --c-on-accent: #14100d;
+  --c-bg: #0f1316;
+  --c-ink: #eef1f0;
+  --c-accent: #f5b700;
+  --c-on-accent: #14181b;
 }
 
 /* dark: the owner's dark colours (written at runtime); only the fixed status/code hues change here */
@@ -175,6 +212,11 @@
   color-scheme: dark;
   --color-error: oklch(72% 0.16 27);
   --color-success: oklch(76% 0.12 150);
+  --color-warning: oklch(82% 0.12 80);
+  --focus: var(--pop-mustard);
+  --raise: 91%;
+  --raise-to: var(--c-ink);
+  --shadow-card: 0 1px 1px rgb(0 0 0 / 0.4), 0 10px 20px -12px rgb(0 0 0 / 0.7);
   --code-keyword: oklch(80% 0.13 300);
   --code-string: oklch(80% 0.13 150);
   --code-number: oklch(82% 0.12 60);
@@ -189,6 +231,7 @@
   --color-paper: var(--c-bg);
   --color-paper-2: color-mix(in oklab, var(--c-bg) 95%, var(--c-ink));
   --color-paper-3: color-mix(in oklab, var(--c-bg) 90%, var(--c-ink));
+  --color-raised: color-mix(in oklab, var(--c-bg) var(--raise), var(--raise-to));
   --color-ink: var(--c-ink);
   --color-ink-2: color-mix(in oklab, var(--c-ink) 78%, var(--c-bg));
   --color-muted: color-mix(in oklab, var(--c-ink) 68%, var(--c-bg));
@@ -198,8 +241,8 @@
   --color-accent-ink: var(--c-on-accent);
   --color-signal: color-mix(in oklab, var(--c-accent) 84%, var(--c-ink));
   --color-signal-ink: var(--c-on-accent);
-  --color-focus: var(--c-accent);
-  --color-tile-a: color-mix(in oklab, var(--c-accent) 14%, var(--c-bg));
+  --color-focus: var(--focus);
+  --color-tile-a: color-mix(in oklab, var(--tint, var(--c-accent)) 9%, var(--c-bg));
   --color-tile-a-ink: var(--c-ink);
   --color-tile-b: var(--c-accent);
   --color-tile-b-ink: var(--c-on-accent);
@@ -214,4 +257,6 @@
 }
 :root { --s-bg: var(--c-bg); --s-ink: var(--c-ink); }
 :root:not(.dark) .tone-invert { --c-bg: var(--s-ink); --c-ink: var(--s-bg); }
-:root.dark .tone-invert { --c-bg: color-mix(in oklab, var(--s-bg) 72%, #000); --c-ink: var(--s-ink); }
+:root.dark .tone-invert { --c-bg: color-mix(in oklab, var(--s-bg) 60%, #000); --c-ink: var(--s-ink); }
+.force-light { --focus: var(--pop-cobalt); --raise: 25%; --raise-to: #fff; }
+.tone-invert { --raise: 88%; --raise-to: var(--c-ink); }

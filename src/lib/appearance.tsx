@@ -21,10 +21,10 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const BONE = "#fffefb";
-const SOOT = "#14100d";
+const BONE = "#ffffff";
+const SOOT = "#14181b";
 
-/** Warm off-white text on the accent when that reads at 4.5:1, otherwise a warm near-black. */
+/** White text on the accent when that reads at 4.5:1, otherwise coal. */
 export function onAccent(hex: string): string {
   return contrastRatio(BONE, hex) >= 4.5 ? BONE : SOOT;
 }
@@ -42,6 +42,7 @@ export function buildAppearanceCss(a: Appearance): string {
 
 function attrsFor(a: Appearance, motion: boolean): Record<string, string> {
   return {
+    "data-palette": a.palette,
     "data-font": a.font_pack,
     "data-radius": a.radius,
     "data-nav": a.nav_style,

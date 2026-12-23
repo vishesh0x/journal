@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Check, Image as ImageIcon, Loader, Mail, Save, Search, UserRound } from "lucide-react";
+import { BarChart3, Check, Image as ImageIcon, Loader, Mail, Save, Search, UserRound } from "@/components/ui-icons";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ErrorState } from "@/components/error-state";
 import { Field, Icon, PageHead, Section, TextArea, Toggle } from "@/components/dash";

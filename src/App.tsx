@@ -15,6 +15,7 @@ const CustomPage = lazy(() => import("@/pages/StaticPage"));
 const PrivacyPage = lazy(() => import("@/pages/StaticPage").then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import("@/pages/StaticPage").then((m) => ({ default: m.TermsPage })));
 const Auth = lazy(() => import("@/pages/Auth"));
+const Colophon = lazy(() => import("@/pages/Colophon"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
 import NotFound from "@/pages/NotFound";
 
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="/archive" element={<Archive />} />
         <Route path="/search" element={<Search />} />
         <Route path="/about" element={<About />} />
+        <Route path="/colophon" element={<Colophon />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/posts/:slug" element={<PostDetail />} />
@@ -60,7 +62,7 @@ export default function App() {
         <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="*" element={<NotFound />} />
       </Route>
-      <Route path="/auth" element={<Auth />} />
+      <Route path="/auth" element={<PageErrorBoundary resetKey="/auth"><Auth /></PageErrorBoundary>} />
       <Route
         path="/dashboard"
         element={

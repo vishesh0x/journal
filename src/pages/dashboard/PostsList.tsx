@@ -1,9 +1,11 @@
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ExternalLink, Plus, Trash2 } from "@/components/ui-icons";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Counter } from "@/components/motion";
+import { ErrorState } from "@/components/error-state";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
+import { Blot } from "@/components/blot";
+import { MonthBars, ReadBars } from "@/components/charts";
 import { api } from "@/lib/api";
 import { useDocumentMeta } from "@/lib/head";
 
@@ -40,18 +42,26 @@ export default function PostsList() {
     },
   });
 
-  const stats = [
-    { label: "Published", value: overview.data?.published ?? 0, tone: "tone-b" },
-    { label: "Drafts", value: overview.data?.drafts ?? 0, tone: "tone-c" },
-    { label: "Subscribers", value: overview.data?.subscribers ?? 0, tone: "tone-a" },
-    { label: "Topics", value: overview.data?.tagCount ?? 0, tone: "tone-e" },
+  const all = posts.data ?? [];
+  const published = all.filter((p) => p.status === "published");
+  const scheduled = published.filter((p) => p.published_at && new Date(p.published_at) > new Date()).length;
+  const states = [
+    { label: "Published", value: published.length - scheduled },
+    { label: "Scheduled", value: scheduled },
+    { label: "Drafts", value: all.length - published.length },
   ];
 
+  if (posts.isError && !posts.data)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => posts.refetch()} />
+      </DashboardShell>
+    );
   return (
     <DashboardShell>
       <div className="dash-main">
         <PageHead
-          title="Your writing"
+          title="Posts"
           hint="Drafts stay private until you publish them."
           action={
             <button type="button" onClick={() => create.mutate()} disabled={create.isPending} className="btn">
@@ -60,24 +70,44 @@ export default function PostsList() {
           }
         />
 
-        <div className="stat-grid">
-          {stats.map((stat) => (
-            <div key={stat.label} className={`tile stat ${stat.tone}`}>
-              <p className="stat-n">
-                <Counter value={stat.value} />
-              </p>
-              <p className="small mt-2">{stat.label}</p>
+        {all.length ? (
+          <div className="overview">
+            <MonthBars dates={published.map((p) => p.published_at)} title="Publishing by month" />
+            <ReadBars items={published.map((p) => ({ id: p.id, title: p.title, views: p.view_count }))} title="Most read" />
+            <div className="chart chart-ink">
+              <p className="h-title">Your posts</p>
+              <div className="split" aria-hidden="true">
+                {states.map((s) => (s.value ? <span key={s.label} data-state={s.label} style={{ flexGrow: s.value }} /> : null))}
+              </div>
+              <dl className="split-key">
+                {states.map((s) => (
+                  <div key={s.label}>
+                    <dt>
+                      <i data-state={s.label} aria-hidden="true" />
+                      {s.label}
+                    </dt>
+                    <dd>{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-          ))}
-        </div>
+            <Link to="/dashboard/subscribers" className="chart chart-pop">
+              <span className="big-n">{overview.data?.subscribers ?? 0}</span>
+              <span>{overview.data?.subscribers === 1 ? "subscriber" : "subscribers"} on your mailing list</span>
+            </Link>
+          </div>
+        ) : null}
 
         <div className="panel">
           {posts.isLoading ? (
             <p className="panel-empty">Loading posts…</p>
-          ) : (posts.data ?? []).length === 0 ? (
-            <p className="panel-empty">Nothing written yet. Start your first post.</p>
+          ) : all.length === 0 ? (
+            <div className="empty">
+              <Blot whole mood="sleepy" />
+              <p>No posts yet. Choose New post to write the first one.</p>
+            </div>
           ) : (
-            (posts.data ?? []).map((post) => (
+            all.map((post) => (
               <div key={post.id} className="panel-row">
                 <div className="row-main">
                   <button type="button" onClick={() => navigate(`/dashboard/posts/${post.id}`)} className="row-title">

@@ -2,7 +2,9 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { connect } from "node:net";
 
 // Plain client-side SPA build — no SSR, no Node server plugins.
 // The output in dist/ is served by Cloudflare's Worker "assets" binding.
@@ -33,8 +35,46 @@ function inlineCss(): Plugin {
   };
 }
 
+/** Every Phosphor icon carries six weights. The site draws only "bold" (IconContext in main.tsx), so the rest are left out. */
+function boldIconsOnly(): Plugin {
+  return {
+    name: "bold-icons-only",
+    apply: "build",
+    transform(code, id) {
+      if (!/@phosphor-icons\/react\/dist\/defs\//.test(id)) return null;
+      return { code: code.replace(/\n  \[\n    "(?:duotone|fill|light|regular|thin)",[\s\S]*?\n  \],?(?=\n)/g, ""), map: null };
+    },
+  };
+}
+
+/** `npm run dev` needs the Worker for its data. If nothing answers on its port, start it here and stop it again on exit. */
+function localWorker(): Plugin {
+  return {
+    name: "local-worker",
+    apply: "serve",
+    configureServer(server) {
+      if (server.config.server.middlewareMode || !server.config.server.proxy) return;
+      const probe = connect(8787, "127.0.0.1");
+      probe.on("connect", () => probe.destroy());
+      probe.on("error", () => {
+        mkdirSync("dist", { recursive: true }); // wrangler refuses to start without its assets folder
+        const worker = spawn("npm", ["run", "dev:worker"], { stdio: ["ignore", "inherit", "inherit"], detached: true });
+        const stop = () => {
+          try {
+            process.kill(-worker.pid!);
+          } catch {
+            // already gone
+          }
+        };
+        process.once("exit", stop);
+        for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => process.exit());
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [inlineCss(), react(), tailwindcss()],
+  plugins: [inlineCss(), boldIconsOnly(), localWorker(), react(), tailwindcss()],
   // Licence comments go once to the end of each file instead of before every icon (25 KB of repeats in the entry).
   esbuild: { legalComments: "eof" },
   resolve: {
@@ -53,6 +93,8 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    // The CSP allows fonts from this origin only, so a small font must stay a file and not become a data: URL.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     // The biggest chunks are Mermaid layout and diagram modules, fetched only when a post contains a diagram.
     chunkSizeWarningLimit: 1600,
     rollupOptions: {

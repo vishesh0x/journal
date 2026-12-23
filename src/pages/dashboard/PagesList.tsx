@@ -1,6 +1,7 @@
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "@/components/ui-icons";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorState } from "@/components/error-state";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PageHead, StatusChip } from "@/components/dash";
 import { pagePath } from "@/components/site-shell";
@@ -33,6 +34,12 @@ export default function PagesList() {
 
   const rows = pages.data ?? [];
 
+  if (pages.isError && !pages.data)
+    return (
+      <DashboardShell>
+        <ErrorState onRetry={() => pages.refetch()} />
+      </DashboardShell>
+    );
   return (
     <DashboardShell>
       <div className="dash-main narrow">
